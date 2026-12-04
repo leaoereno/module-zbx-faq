@@ -45,21 +45,27 @@ window.faqEscHtml = function(s){ return String(s).replace(/&/g,'&amp;').replace(
 window.faqEscAttr = function(s){ return faqEscHtml(s).replace(/"/g,'&quot;'); };
 
 /* ---- Sanitização do preview de HTML no editor (mesma política do sanitizeFaqHtml do
-   servidor: mantém só href/src/alt/title, bloqueia esquemas perigosos, remove tags de
-   script/estilo). É só para o preview local — o servidor sanitiza de novo ao publicar. ---- */
+   servidor: mantém só href/src/alt/title/class/open, bloqueia esquemas perigosos e padrões
+   perigosos dentro de <style>, remove tags de script/plugin). style/details/summary são
+   permitidos. É só para o preview local — o servidor sanitiza de novo ao publicar. ---- */
 window.faqSanitizePreviewHtml = function(html) {
     try {
         var doc  = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
         var root = doc.body.firstChild;
         if (!root) return '';
-        var dangerous = ['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','LINK','META'];
+        var dangerous = ['SCRIPT','IFRAME','OBJECT','EMBED','FORM','LINK','META'];
         dangerous.forEach(function(tag){
             root.querySelectorAll(tag).forEach(function(el){ el.remove(); });
+        });
+        root.querySelectorAll('style').forEach(function(el){
+            if (/(javascript|vbscript)\s*:|@import|expression\s*\(/i.test(el.textContent)) {
+                el.textContent = '';
+            }
         });
         root.querySelectorAll('*').forEach(function(el){
             Array.from(el.attributes).forEach(function(attr){
                 var name   = attr.name.toLowerCase();
-                var remove = ['href','src','alt','title'].indexOf(name) === -1;
+                var remove = ['href','src','alt','title','class','open'].indexOf(name) === -1;
                 if (!remove && (name === 'href' || name === 'src')
                         && /^\s*(javascript|data|vbscript|file)\s*:/i.test(attr.value)) {
                     remove = true;

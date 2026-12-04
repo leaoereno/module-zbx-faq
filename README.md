@@ -337,6 +337,18 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
   `widget/README.md`. Não testado contra Zabbix/MariaDB ao vivo; validar no lab antes de
   produção, inclusive se o F5 bloqueia o `.js` estático desse caminho específico.
 
+### v2.12.2 (2026-12-04)
+
+**Sanitizador de HTML (content_type=2) ampliado:** artigos HTML completos, com `<style>`
+escopado por classe e acordeões `<details>/<summary>`, saíam totalmente sem estilo e sem
+a estrutura de acordeão — `sanitizeFaqHtml()` (`FaqPermission.php`) removia essas tags por
+não estarem na whitelist, e removia o atributo `class` de qualquer elemento. Agora
+`style`/`details`/`summary` são permitidos e os atributos `class`/`open` também, tanto no
+sanitizador do servidor quanto no preview local (`faqSanitizePreviewHtml()` em
+`faq.common.js.php`). O conteúdo de `<style>` ainda passa por um filtro de padrões
+perigosos (`javascript:`/`vbscript:`/`@import`/`expression()`); `on*=""` e esquemas
+perigosos em `href`/`src` continuam bloqueados.
+
 ### v2.12.1 (2026-12-04)
 
 **Fix crítico de produção:** `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` quebrava com erro

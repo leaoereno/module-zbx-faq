@@ -102,13 +102,17 @@ trait FaqPermission {
     /**
      * Sanitiza HTML de artigos (content_type=2) antes de renderizar: remove tags fora da
      * whitelist (strip_tags, que NÃO remove atributos) e, via DOMDocument, remove todo
-     * atributo que não seja href/src/alt/title — eliminando on*="" e similares — além de
-     * bloquear esquemas perigosos (javascript:, data:, vbscript:, file:) em href/src.
+     * atributo que não seja href/src/alt/title/class/open — eliminando on*="" e similares — além
+     * de bloquear esquemas perigosos (javascript:, data:, vbscript:, file:) em href/src.
+     * <style>/<details>/<summary> são permitidos (artigos vêm só de autores/revisores
+     * internos, não de usuário anônimo); o conteúdo de <style> ainda passa por um filtro
+     * de padrões perigosos (url(javascript:...), @import, expression()).
      */
     protected function sanitizeFaqHtml(string $html): string {
         $allowedTags  = ['h1','h2','h3','h4','p','strong','em','ul','ol','li','a','br','hr',
-            'table','thead','tbody','tr','th','td','code','pre','blockquote','img','span','div'];
-        $allowedAttrs = ['href', 'src', 'alt', 'title'];
+            'table','thead','tbody','tr','th','td','code','pre','blockquote','img','span','div',
+            'style','details','summary'];
+        $allowedAttrs = ['href', 'src', 'alt', 'title', 'class', 'open'];
 
         $html = strip_tags($html, '<' . implode('><', $allowedTags) . '>');
         if (trim($html) === '') {
@@ -140,6 +144,13 @@ trait FaqPermission {
                 }
                 if ($remove) {
                     $el->removeAttribute($attr->name);
+                }
+            }
+
+            if (strtolower($el->nodeName) === 'style') {
+                $css = $el->textContent;
+                if (preg_match('/(javascript|vbscript)\s*:|@import|expression\s*\(/i', $css)) {
+                    $el->nodeValue = '';
                 }
             }
         }
