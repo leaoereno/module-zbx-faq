@@ -297,6 +297,16 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 
 ## Changelog
 
+### v2.12.1 (2026-12-04)
+
+**Fix crítico de produção:** `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` quebrava com erro
+de sintaxe em servidores MySQL/MariaDB que não suportam essa cláusula — a migração
+v4_staleness falhava em toda requisição (banner de erro vermelho em qualquer página do
+Zabbix, não só nas do FAQ, porque `Module::init()` roda sempre). Removido "IF NOT
+EXISTS" de todo `ADD COLUMN`/`ADD INDEX` (em `Module.php` e `install.sql`) — a checagem
+de existência já é feita via `information_schema` antes de rodar, então a cláusula era
+redundante mesmo. Nenhuma mudança de schema, só a sintaxe do SQL.
+
 ### v2.12.0 (2026-12-04)
 
 **Lacunas de runbook — feedback loop do lado dos incidentes reais:**

@@ -94,17 +94,23 @@ CREATE TABLE IF NOT EXISTS zbx_faq_revision (
     KEY idx_faq_rev_date    (changed_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- NOTA: as migrações abaixo (ALTER TABLE ... ADD COLUMN/INDEX) não usam "IF NOT EXISTS"
+-- de propósito — nem todo MySQL/MariaDB em produção suporta essa cláusula (confirmado
+-- num servidor real, erro de sintaxe). Rode cada uma só se a coluna/índice ainda não
+-- existir (ou prefira deixar o módulo migrar sozinho automaticamente — ver Module.php,
+-- que já faz essa checagem via information_schema antes de rodar).
+
 -- Migração: adiciona coluna review_comment se já existir a tabela
-ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS review_comment TEXT NULL AFTER published_at;
+ALTER TABLE zbx_faq_article ADD COLUMN review_comment TEXT NULL AFTER published_at;
 
 -- Migração v2.4.0: índice FULLTEXT para busca por palavra (MATCH...AGAINST em FaqArticles).
 -- Puramente aditivo — não altera dados existentes; FaqArticles cai para LIKE '%...%' se o
 -- fulltext não achar nada, então a ausência deste índice (versão antiga do MariaDB) não quebra
 -- a busca, só a deixa sem o atalho rápido.
-ALTER TABLE zbx_faq_article ADD FULLTEXT INDEX IF NOT EXISTS ft_faq_art_search (title, content);
+ALTER TABLE zbx_faq_article ADD FULLTEXT INDEX ft_faq_art_search (title, content);
 
 -- Migração v2.5.0: contador de visualizações, pra identificar os artigos mais acessados.
-ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS views_count INT UNSIGNED NOT NULL DEFAULT 0 AFTER review_comment;
+ALTER TABLE zbx_faq_article ADD COLUMN views_count INT UNSIGNED NOT NULL DEFAULT 0 AFTER review_comment;
 
 -- Migração v2.7.0: runbooks — vincula artigos a tags de trigger do Zabbix (event_tag),
 -- pra surgir como "runbook relacionado" a partir do menu de evento em Monitoring → Problems.
@@ -125,8 +131,8 @@ CREATE TABLE IF NOT EXISTS zbx_faq_runbook_tag (
 -- confirmou que o conteúdo publicado ainda está correto (botão "Confirmar revisão" em
 -- Administração → Artigos); stale_notified_at evita reenviar o lembrete de vencimento
 -- todo dia pro mesmo artigo (ver scripts/faq_maintenance.php).
-ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at;
-ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at;
+ALTER TABLE zbx_faq_article ADD COLUMN reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at;
+ALTER TABLE zbx_faq_article ADD COLUMN stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at;
 
 -- Migração v2.10.0: feedback loop de busca — registra toda busca sem resultado,
 -- pra Administração → Buscas mostrar os termos mais procurados que ninguém documentou.

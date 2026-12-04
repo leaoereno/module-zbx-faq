@@ -359,9 +359,13 @@ SQL;
     }
 
     private function migrationV4Staleness(): array {
+        // Sem "IF NOT EXISTS" no ADD COLUMN: nem todo MySQL/MariaDB em produção suporta
+        // essa cláusula (viu erro de sintaxe real num servidor) — o canário já em
+        // runColumnMigration() (information_schema) garante que só roda se a coluna
+        // ainda não existir, então o "IF NOT EXISTS" aqui era redundante mesmo.
         return [
-            'ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at',
-            'ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at',
+            'ALTER TABLE zbx_faq_article ADD COLUMN reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at',
+            'ALTER TABLE zbx_faq_article ADD COLUMN stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at',
             <<<'SQL'
 INSERT INTO role_rule (role_ruleid, roleid, type, name, value_int, value_str, value_moduleid)
 SELECT
