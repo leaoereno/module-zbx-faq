@@ -60,6 +60,12 @@ class FaqView extends CController {
             $article['content'] = $this->sanitizeFaqHtml($article['content']);
         }
 
+        // Contador de visualizações (incrementa a cada render bem-sucedido da página,
+        // sem controle de "única por usuário" — é um contador simples de acessos, não
+        // de visitantes únicos).
+        DBexecute('UPDATE zbx_faq_article SET views_count=views_count+1 WHERE articleid=' . $articleId);
+        $article['views_count'] = (int)($article['views_count'] ?? 0) + 1;
+
         $tags = $this->getArticleTags($articleId);
 
         $mediaResult = DBselect(

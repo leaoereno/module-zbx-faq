@@ -172,6 +172,7 @@ $statusLabels = [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=
                 <?php if ($rev['note']): ?>
                 <span class="faq-rev-note"><?= htmlspecialchars($rev['note']) ?></span>
                 <?php endif; ?>
+                <a href="?action=zbx.faq.revision.diff&revisionid=<?= (int)$rev['revisionid'] ?>" class="faq-rev-diff-link">Ver alterações</a>
             </div>
             <?php endforeach; ?>
         </div>

@@ -2,7 +2,7 @@
     "manifest_version": 2,
     "id": "zbx-faq",
     "name": "FAQ",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "namespace": "ZbxFaq",
     "author": "Rafael M. A. Leão Ereno - MALE",
     "url": "https://www.linkedin.com/in/leaoereno/",
@@ -87,6 +87,11 @@
             "class": "FaqAdminTagDelete",
             "view": "zbx.faq.admin.tag.delete",
             "layout": "layout.json"
+        },
+        "zbx.faq.revision.diff": {
+            "class": "FaqRevisionDiff",
+            "view": "zbx.faq.revision.diff",
+            "layout": "layout.htmlpage"
         }
     }
 }

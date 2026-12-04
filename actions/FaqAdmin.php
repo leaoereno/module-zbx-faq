@@ -53,7 +53,7 @@ class FaqAdmin extends CController {
 
         $result = DBselect(
             'SELECT a.articleid, a.title, a.status, a.content_type,' .
-            ' a.created_at, a.updated_at,' .
+            ' a.created_at, a.updated_at, a.views_count,' .
             ' c.name AS category_name,' .
             ' u.name AS author_name, u.surname AS author_surname' .
             ' FROM zbx_faq_article a' .

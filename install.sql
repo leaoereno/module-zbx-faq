@@ -102,3 +102,6 @@ ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS review_comment TEXT NULL AF
 -- fulltext não achar nada, então a ausência deste índice (versão antiga do MariaDB) não quebra
 -- a busca, só a deixa sem o atalho rápido.
 ALTER TABLE zbx_faq_article ADD FULLTEXT INDEX IF NOT EXISTS ft_faq_art_search (title, content);
+
+-- Migração v2.5.0: contador de visualizações, pra identificar os artigos mais acessados.
+ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS views_count INT UNSIGNED NOT NULL DEFAULT 0 AFTER review_comment;

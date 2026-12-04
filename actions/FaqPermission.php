@@ -391,6 +391,59 @@ trait FaqPermission {
         return implode(' ', $terms);
     }
 
+    /**
+     * Diff de linhas (LCS clássico, O(n*m)) entre duas strings, pra tela de "comparar
+     * revisão". Retorna lista de ['type' => 'same'|'add'|'del', 'line' => string]. Textos
+     * muito grandes (soma de linhas > 1500) usam um fallback O(1) em memória — sem LCS,
+     * marca tudo como removido+adicionado — pra não estourar memória/tempo com um artigo
+     * colado de uma vez só.
+     */
+    protected function lineDiff(string $before, string $after): array {
+        // explode('') devolve [''] (1 elemento vazio) em vez de 0 — sem isso, comparar com
+        // uma revisão/conteúdo vazio mostra uma linha vazia falsa marcada como removida/add.
+        $a = $before === '' ? [] : explode("\n", $before);
+        $b = $after === ''  ? [] : explode("\n", $after);
+        $n = count($a);
+        $m = count($b);
+
+        if ($n + $m > 1500) {
+            $result = [];
+            foreach ($a as $line) { $result[] = ['type' => 'del', 'line' => $line]; }
+            foreach ($b as $line) { $result[] = ['type' => 'add', 'line' => $line]; }
+            return $result;
+        }
+
+        $lcs = array_fill(0, $n + 1, array_fill(0, $m + 1, 0));
+        for ($i = $n - 1; $i >= 0; $i--) {
+            for ($j = $m - 1; $j >= 0; $j--) {
+                $lcs[$i][$j] = ($a[$i] === $b[$j])
+                    ? $lcs[$i + 1][$j + 1] + 1
+                    : max($lcs[$i + 1][$j], $lcs[$i][$j + 1]);
+            }
+        }
+
+        $result = [];
+        $i = 0;
+        $j = 0;
+        while ($i < $n && $j < $m) {
+            if ($a[$i] === $b[$j]) {
+                $result[] = ['type' => 'same', 'line' => $a[$i]];
+                $i++;
+                $j++;
+            } elseif ($lcs[$i + 1][$j] >= $lcs[$i][$j + 1]) {
+                $result[] = ['type' => 'del', 'line' => $a[$i]];
+                $i++;
+            } else {
+                $result[] = ['type' => 'add', 'line' => $b[$j]];
+                $j++;
+            }
+        }
+        while ($i < $n) { $result[] = ['type' => 'del', 'line' => $a[$i]]; $i++; }
+        while ($j < $m) { $result[] = ['type' => 'add', 'line' => $b[$j]]; $j++; }
+
+        return $result;
+    }
+
     protected function statusLabel(int $status): string {
         return [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=>'Rejeitado'][$status] ?? '?';
     }

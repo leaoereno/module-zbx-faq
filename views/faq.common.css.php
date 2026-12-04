@@ -807,6 +807,17 @@
 }
 
 .faq-art-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.faq-print-btn {
+  background: var(--faq-bg-alt); border: 1px solid var(--faq-border); border-radius: var(--faq-radius-sm);
+  padding: 6px 12px; font-size: 12px; cursor: pointer; color: var(--faq-text); white-space: nowrap;
+}
+.faq-print-btn:hover { background: var(--faq-accent-bg); }
+
+@media print {
+  .faq-breadcrumb, .faq-view-sidebar, .faq-print-btn { display: none !important; }
+  .faq-view-container { display: block !important; }
+  .faq-article-body { box-shadow: none !important; border: none !important; padding: 0 !important; }
+}
 .faq-art-title { font-size: 22px; font-weight: 800; margin: 0; flex: 1; line-height: 1.3; color: var(--faq-text); letter-spacing: -.02em; }
 .faq-art-meta {
   display: flex;
@@ -988,6 +999,8 @@
 .faq-rev-who { font-weight: 700; font-size: 11px; color: var(--faq-text); display: block; }
 .faq-rev-date { color: var(--faq-muted); font-size: 11px; display: block; }
 .faq-rev-note { color: var(--faq-muted); font-size: 11px; font-style: italic; display: block; margin-top: 2px; }
+.faq-rev-diff-link { color: var(--faq-accent); font-size: 11px; display: inline-block; margin-top: 3px; text-decoration: none; }
+.faq-rev-diff-link:hover { text-decoration: underline; }
 
 /* ================================================================
    LIGHTBOX

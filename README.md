@@ -146,6 +146,22 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 
 ## Changelog
 
+### v2.5.0 (2026-12-04)
+
+**Novas funcionalidades:**
+- **Diff visual entre revisões**: nova action `zbx.faq.revision.diff` — cada entrada do
+  Histórico (na visualização do artigo e na tela de revisão) ganhou um link "Ver
+  alterações" que mostra o que mudou linha a linha (LCS, igual um diff de código), com
+  opção de comparar com a revisão anterior ou com a versão atual do artigo. Permissão
+  igual à de quem já vê o Histórico hoje (SuperAdmin ou revisor do grupo do artigo).
+- **Exportar/Imprimir artigo**: botão "🖨️ Exportar" na visualização do artigo chama
+  `window.print()`; CSS `@media print` esconde sidebar/breadcrumb/botão e deixa só o
+  conteúdo — usa o "Salvar como PDF" nativo do navegador em vez de uma dependência de PDF
+  no servidor (módulo não tem Composer/vendor).
+- **Contador de visualizações**: nova coluna `views_count`, incrementada a cada acesso a
+  um artigo; exibida na sidebar da visualização e como coluna na lista de artigos da
+  Administração — base para identificar os mais acessados.
+
 ### v2.4.0 (2026-12-04)
 
 **Busca por palavra com índice FULLTEXT:**

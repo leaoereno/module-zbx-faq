@@ -58,6 +58,7 @@ function fmtBytes(int $b): string {
                 <?php if ($isAdmin): ?>
                 <span class="faq-badge <?= $badge[1] ?>"><?= $badge[0] ?></span>
                 <?php endif; ?>
+                <button type="button" class="faq-print-btn" onclick="window.print()" title="Exportar / Imprimir (use 'Salvar como PDF' no diálogo de impressão)">🖨️ Exportar</button>
             </div>
 
             <div class="faq-art-meta">
@@ -132,6 +133,11 @@ function fmtBytes(int $b): string {
                 </div>
             </div>
 
+            <div class="faq-vs-section">
+                <div class="faq-vs-title">Visualizações</div>
+                <span class="faq-vs-note"><?= (int)($article['views_count'] ?? 0) ?> acesso(s)</span>
+            </div>
+
             <?php if ($groups): ?>
             <div class="faq-vs-section">
                 <div class="faq-vs-title">Grupos com Acesso</div>
@@ -158,6 +164,7 @@ function fmtBytes(int $b): string {
                     <span class="faq-rev-note">
                         <?= ($statusLabels[$rev['status_from']]??'?') ?> → <?= ($statusLabels[$rev['status_to']]??'?') ?>
                     </span>
+                    <a href="?action=zbx.faq.revision.diff&revisionid=<?= (int)$rev['revisionid'] ?>" class="faq-rev-diff-link">Ver alterações</a>
                 </div>
                 <?php endforeach; ?>
             </div>

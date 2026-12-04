@@ -116,7 +116,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
 <table class="faq-table">
     <thead>
         <tr>
-            <th>Título</th><th>Categoria</th><th>Autor</th><th>Status</th><th>Atualizado</th><th>Ações</th>
+            <th>Título</th><th>Categoria</th><th>Autor</th><th>Status</th><th style="text-align:center">Views</th><th>Atualizado</th><th>Ações</th>
         </tr>
     </thead>
     <tbody>
@@ -127,6 +127,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
             <td><?= htmlspecialchars($art['category_name']??'—') ?></td>
             <td><?= htmlspecialchars($art['author_name'].' '.$art['author_surname']) ?></td>
             <td><span class="faq-badge <?= $badge[1] ?>"><?= $badge[0] ?></span></td>
+            <td style="text-align:center"><?= (int)($art['views_count'] ?? 0) ?></td>
             <td><?= date('d/m/Y H:i', (int)$art['updated_at']) ?></td>
             <td>
                 <div class="faq-card-actions" style="border:none;padding:0;margin:0">
