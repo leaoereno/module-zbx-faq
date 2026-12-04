@@ -55,7 +55,13 @@ $statusBadge = [
                 </div>
                 <?php endif; ?>
             </td>
-            <td><?= htmlspecialchars($art['category_name'] ?? '—') ?></td>
+            <td>
+                <?php if ($art['category_name']): ?>
+                <span class="faq-badge faq-badge-category"><?= htmlspecialchars($art['category_name']) ?></span>
+                <?php else: ?>
+                —
+                <?php endif; ?>
+            </td>
             <td><span class="faq-badge <?= $badge[1] ?>"><?= $badge[0] ?></span></td>
             <td><?= date('d/m/Y H:i', (int)$art['updated_at']) ?></td>
             <td>
@@ -67,7 +73,7 @@ $statusBadge = [
                     <a href="?action=zbx.faq.view&articleid=<?= (int)$art['articleid'] ?>"
                        class="faq-btn faq-btn-sm faq-btn-outline">Ver</a>
                     <?php else: ?>
-                    <span class="faq-btn faq-btn-sm faq-btn-outline" style="opacity:.5;cursor:default">Em análise</span>
+                    <span class="faq-badge faq-badge-pending">Em análise</span>
                     <?php endif; ?>
                 </div>
             </td>

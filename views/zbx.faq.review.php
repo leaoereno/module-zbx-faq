@@ -40,7 +40,13 @@ $totalPages = $total > 0 ? ceil($total / $limit) : 1;
                     <?= htmlspecialchars($art['title']) ?>
                 </a>
             </td>
-            <td><?= htmlspecialchars($art['category_name'] ?? '—') ?></td>
+            <td>
+                <?php if ($art['category_name']): ?>
+                <span class="faq-badge faq-badge-category"><?= htmlspecialchars($art['category_name']) ?></span>
+                <?php else: ?>
+                —
+                <?php endif; ?>
+            </td>
             <td><?= htmlspecialchars($art['author_name'] . ' ' . $art['author_surname']) ?></td>
             <td><?= date('d/m/Y H:i', (int)$art['updated_at']) ?></td>
             <td>

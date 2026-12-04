@@ -59,7 +59,7 @@ function fmtBytes(int $b): string {
                 <?php if ($isAdmin): ?>
                 <span class="faq-badge <?= $badge[1] ?>"><?= $badge[0] ?></span>
                 <?php endif; ?>
-                <button type="button" class="faq-print-btn" onclick="window.print()" title="Exportar / Imprimir (use 'Salvar como PDF' no diálogo de impressão)">🖨️ Exportar</button>
+                <button type="button" class="faq-print-btn" onclick="window.print()" title="Exportar / Imprimir (use 'Salvar como PDF' no diálogo de impressão)">📤 Exportar</button>
             </div>
 
             <div class="faq-art-meta">

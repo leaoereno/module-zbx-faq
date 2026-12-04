@@ -413,6 +413,10 @@ select.faq-select option { font-size: 13px; padding: 6px; line-height: 1.4; }
 .faq-badge-archive::before { content: '◻'; }
 .faq-badge-reject  { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
 .faq-badge-reject::before { content: '✕'; font-size: 8px; }
+.faq-badge-category { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.faq-badge-category::before { content: '📁'; font-size: 10px; }
+.faq-badge-pending { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; }
+.faq-badge-pending::before { content: '○'; }
 
 /* ================================================================
    PAGINATION

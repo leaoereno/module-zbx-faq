@@ -337,6 +337,18 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
   `widget/README.md`. Não testado contra Zabbix/MariaDB ao vivo; validar no lab antes de
   produção, inclusive se o F5 bloqueia o `.js` estático desse caminho específico.
 
+### v2.12.3 (2026-12-04)
+
+**Ajustes de UI (listas de artigos):**
+- Botão "Exportar" em `zbx.faq.view.php`: o emoji 🖨️ renderizava com orientação estranha
+  em alguns navegadores/fontes do Windows. Trocado por 📤 (mesmo ícone já usado em
+  "Exportar agora" na Administração).
+- Colunas "Categoria" (em `zbx.faq.write.php` e `zbx.faq.review.php`) e o texto "Em
+  análise" (em `zbx.faq.write.php`) eram texto solto, destoando da coluna "Status", que
+  já usa o componente de badge/pill. Agora usam o mesmo componente (`faq-badge`), com
+  duas variantes novas: `faq-badge-category` (📁, tom índigo) e `faq-badge-pending`
+  (neutro), definidas em `faq.common.css.php`.
+
 ### v2.12.2 (2026-12-04)
 
 **Sanitizador de HTML (content_type=2) ampliado:** artigos HTML completos, com `<style>`
