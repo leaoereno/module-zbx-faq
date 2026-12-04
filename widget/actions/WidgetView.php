@@ -14,22 +14,28 @@ use CControllerResponseData;
  */
 class WidgetView extends CControllerDashboardWidgetView {
 
+    // Mesmos valores de Modules\ZbxFaqWidget\Includes\WidgetForm::MODE_* (CWidgetFieldSelect
+    // exige chave inteira, não dá pra usar o namespace de Includes aqui sem acoplar os dois).
+    private const MODE_TOP_ARTICLES  = 0;
+    private const MODE_RUNBOOK_GAPS  = 1;
+    private const MODE_SEARCH_MISSES = 2;
+
     protected function doAction(): void {
-        $mode  = (string)($this->fields_values['mode'] ?? 'top_articles');
+        $mode  = (int)($this->fields_values['mode'] ?? self::MODE_TOP_ARTICLES);
         $limit = max(1, (int)($this->fields_values['limit'] ?? 5));
         $isSA  = $this->getUserType() >= USER_TYPE_SUPER_ADMIN;
 
         $rows  = [];
         $error = null;
 
-        if (!in_array($mode, ['top_articles', 'runbook_gaps', 'search_misses'], true)) {
-            $mode = 'top_articles';
+        if (!in_array($mode, [self::MODE_TOP_ARTICLES, self::MODE_RUNBOOK_GAPS, self::MODE_SEARCH_MISSES], true)) {
+            $mode = self::MODE_TOP_ARTICLES;
         }
 
-        if ($mode !== 'top_articles' && !$isSA) {
+        if ($mode !== self::MODE_TOP_ARTICLES && !$isSA) {
             $error = _('Apenas SuperAdmin pode ver este conteúdo.');
         }
-        elseif ($mode === 'runbook_gaps') {
+        elseif ($mode === self::MODE_RUNBOOK_GAPS) {
             $result = \DBselect(
                 'SELECT tag_name, tag_value, COUNT(*) AS cnt FROM zbx_faq_runbook_miss' .
                 ' GROUP BY tag_name, tag_value ORDER BY cnt DESC',
@@ -42,7 +48,7 @@ class WidgetView extends CControllerDashboardWidgetView {
                 ];
             }
         }
-        elseif ($mode === 'search_misses') {
+        elseif ($mode === self::MODE_SEARCH_MISSES) {
             $result = \DBselect(
                 'SELECT query, COUNT(*) AS cnt FROM zbx_faq_search_miss' .
                 ' GROUP BY query ORDER BY cnt DESC',

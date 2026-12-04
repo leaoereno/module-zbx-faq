@@ -10,9 +10,10 @@ use Zabbix\Widgets\Fields\{CWidgetFieldSelect, CWidgetFieldNumericBox};
  */
 class WidgetForm extends CWidgetForm {
 
-    public const MODE_TOP_ARTICLES  = 'top_articles';
-    public const MODE_RUNBOOK_GAPS  = 'runbook_gaps';
-    public const MODE_SEARCH_MISSES = 'search_misses';
+    // CWidgetFieldSelect exige chaves inteiras (valida/armazena como int), não string.
+    public const MODE_TOP_ARTICLES  = 0;
+    public const MODE_RUNBOOK_GAPS  = 1;
+    public const MODE_SEARCH_MISSES = 2;
 
     public function addFields(): self {
         return $this

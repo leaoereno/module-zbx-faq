@@ -18,7 +18,8 @@ else {
     foreach ($data['rows'] as $row) {
         $label = $row['label'];
 
-        if ($data['mode'] === 'top_articles' && !empty($row['articleid'])) {
+        // mode 0 = MODE_TOP_ARTICLES (ver Includes\WidgetForm / Actions\WidgetView)
+        if ($data['mode'] === 0 && !empty($row['articleid'])) {
             $label = (new CLink($row['label'], '?action=zbx.faq.view&articleid=' . (int)$row['articleid']))
                 ->setTarget('_blank');
         }
