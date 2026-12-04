@@ -44,6 +44,35 @@ window.faqMd = function(md) {
 window.faqEscHtml = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
 window.faqEscAttr = function(s){ return faqEscHtml(s).replace(/"/g,'&quot;'); };
 
+/* ---- Sanitização do preview de HTML no editor (mesma política do sanitizeFaqHtml do
+   servidor: mantém só href/src/alt/title, bloqueia esquemas perigosos, remove tags de
+   script/estilo). É só para o preview local — o servidor sanitiza de novo ao publicar. ---- */
+window.faqSanitizePreviewHtml = function(html) {
+    try {
+        var doc  = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+        var root = doc.body.firstChild;
+        if (!root) return '';
+        var dangerous = ['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','LINK','META'];
+        dangerous.forEach(function(tag){
+            root.querySelectorAll(tag).forEach(function(el){ el.remove(); });
+        });
+        root.querySelectorAll('*').forEach(function(el){
+            Array.from(el.attributes).forEach(function(attr){
+                var name   = attr.name.toLowerCase();
+                var remove = ['href','src','alt','title'].indexOf(name) === -1;
+                if (!remove && (name === 'href' || name === 'src')
+                        && /^\s*(javascript|data|vbscript|file)\s*:/i.test(attr.value)) {
+                    remove = true;
+                }
+                if (remove) el.removeAttribute(attr.name);
+            });
+        });
+        return root.innerHTML;
+    } catch (e) {
+        return faqEscHtml(html);
+    }
+};
+
 /* ---- Toolbar Markdown ---- */
 window.faqInitToolbar = function(toolbarId, textareaId) {
     var toolbar = document.getElementById(toolbarId);

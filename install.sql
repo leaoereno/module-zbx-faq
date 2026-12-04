@@ -96,3 +96,9 @@ CREATE TABLE IF NOT EXISTS zbx_faq_revision (
 
 -- Migração: adiciona coluna review_comment se já existir a tabela
 ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS review_comment TEXT NULL AFTER published_at;
+
+-- Migração v2.4.0: índice FULLTEXT para busca por palavra (MATCH...AGAINST em FaqArticles).
+-- Puramente aditivo — não altera dados existentes; FaqArticles cai para LIKE '%...%' se o
+-- fulltext não achar nada, então a ausência deste índice (versão antiga do MariaDB) não quebra
+-- a busca, só a deixa sem o atalho rápido.
+ALTER TABLE zbx_faq_article ADD FULLTEXT INDEX IF NOT EXISTS ft_faq_art_search (title, content);

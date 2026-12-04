@@ -372,6 +372,25 @@ trait FaqPermission {
         );
     }
 
+    /**
+     * Converte um texto de busca livre em uma query de boolean mode para MATCH...AGAINST:
+     * cada palavra fica obrigatória (+) e com wildcard de prefixo (*), removendo os
+     * operadores especiais do boolean mode para não deixar o usuário "injetar" sintaxe
+     * (+-*()<>~"@). Retorna string vazia se não houver termo aproveitável (ex. só palavras
+     * de 1 caractere), sinalizando ao chamador para pular a tentativa de fulltext.
+     */
+    protected function toFulltextBooleanQuery(string $search): string {
+        $words = preg_split('/\s+/', trim($search));
+        $terms = [];
+        foreach ($words as $word) {
+            $word = preg_replace('/[+\-*()<>~"@]/', '', $word);
+            $word = trim($word);
+            if ($word === '' || mb_strlen($word) < 2) continue;
+            $terms[] = '+' . $word . '*';
+        }
+        return implode(' ', $terms);
+    }
+
     protected function statusLabel(int $status): string {
         return [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=>'Rejeitado'][$status] ?? '?';
     }

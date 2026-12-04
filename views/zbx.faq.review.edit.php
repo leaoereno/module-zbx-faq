@@ -210,7 +210,7 @@ $statusLabels = [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=
         if (previewOn) {
             ta.style.display='none'; pane.style.display='block';
             var ct = parseInt(document.querySelector('input[name=content_type]:checked').value||1);
-            pane.innerHTML = ct===0?'<pre style="white-space:pre-wrap">'+faqEscHtml(ta.value)+'</pre>':ct===2?ta.value:faqMd(ta.value);
+            pane.innerHTML = ct===0?'<pre style="white-space:pre-wrap">'+faqEscHtml(ta.value)+'</pre>':ct===2?faqSanitizePreviewHtml(ta.value):faqMd(ta.value);
             this.textContent='✏️ Editar';
         } else { ta.style.display='block'; pane.style.display='none'; this.textContent='👁 Preview'; }
     });

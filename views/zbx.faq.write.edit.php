@@ -206,7 +206,7 @@ $rejComment = $isEdit && $status === 4 && !empty($article['review_comment'])
             var ct = parseInt(document.querySelector('input[name=content_type]:checked').value || 1);
             pane.innerHTML = ct === 0
                 ? '<pre style="white-space:pre-wrap">' + faqEscHtml(ta.value) + '</pre>'
-                : ct === 2 ? ta.value : faqMd(ta.value);
+                : ct === 2 ? faqSanitizePreviewHtml(ta.value) : faqMd(ta.value);
             this.textContent = '✏️ Editar';
         } else {
             ta.style.display = 'block'; pane.style.display = 'none';

@@ -37,11 +37,6 @@ class FaqArticles extends CController {
         // Apenas artigos publicados
         $where = ['a.status = 2'];
 
-        if ($search !== '') {
-            $like    = zbx_dbstr('%' . $search . '%');
-            $where[] = "(a.title LIKE {$like} OR a.content LIKE {$like})";
-        }
-
         if ($categoryId > 0) {
             $catIds  = $this->getCategoryAndDescendants($categoryId);
             $where[] = 'a.categoryid IN (' . implode(',', $catIds) . ')';
@@ -64,26 +59,29 @@ class FaqArticles extends CController {
             }
         }
 
-        $whereClause = implode(' AND ', $where);
+        $baseWhere = implode(' AND ', $where);
 
-        $totalRow = DBfetch(DBselect('SELECT COUNT(*) AS cnt FROM zbx_faq_article a WHERE ' . $whereClause));
-        $total    = (int)$totalRow['cnt'];
-
-        $result = DBselect(
-            'SELECT a.articleid, a.title, a.content_type, a.published_at,' .
-            ' c.name AS category_name,' .
-            ' u.name AS author_name, u.surname AS author_surname' .
-            ' FROM zbx_faq_article a' .
-            ' LEFT JOIN zbx_faq_category c ON c.categoryid=a.categoryid' .
-            ' LEFT JOIN users u ON u.userid=a.created_by' .
-            ' WHERE ' . $whereClause . ' ORDER BY a.published_at DESC',
-            $limit, $offset
-        );
-
-        $rows = [];
-        while ($row = DBfetch($result)) {
-            $rows[] = $row;
+        // Busca: tenta FULLTEXT (usa índice, mais rápido, aceita múltiplas palavras) e só cai
+        // para LIKE '%...%' (substring literal, sem índice) se a busca fulltext não achou nada
+        // — cobre frases/trechos que o modo boolean não encontra (ex. parte de uma palavra).
+        if ($search !== '') {
+            $total = 0;
+            $rows  = [];
+            $booleanQuery = $this->toFulltextBooleanQuery($search);
+            if ($booleanQuery !== '') {
+                $ftWhere = $baseWhere . ' AND MATCH(a.title, a.content) AGAINST (' .
+                    zbx_dbstr($booleanQuery) . ' IN BOOLEAN MODE)';
+                [$total, $rows] = $this->queryPublishedArticles($ftWhere, $limit, $offset);
+            }
+            if ($total === 0) {
+                $like    = zbx_dbstr('%' . $search . '%');
+                $likeWhere = $baseWhere . " AND (a.title LIKE {$like} OR a.content LIKE {$like})";
+                [$total, $rows] = $this->queryPublishedArticles($likeWhere, $limit, $offset);
+            }
+        } else {
+            [$total, $rows] = $this->queryPublishedArticles($baseWhere, $limit, $offset);
         }
+
         $tagsByArticle = $this->getTagsForArticles(array_column($rows, 'articleid'));
         $articles = [];
         foreach ($rows as $row) {
@@ -112,5 +110,31 @@ class FaqArticles extends CController {
         ]);
         $response->setTitle(_('FAQ — Artigos'));
         $this->setResponse($response);
+    }
+
+    /**
+     * @return array{0: int, 1: array[]} [$total, $rows]
+     */
+    private function queryPublishedArticles(string $whereClause, int $limit, int $offset): array {
+        $totalRow = DBfetch(DBselect('SELECT COUNT(*) AS cnt FROM zbx_faq_article a WHERE ' . $whereClause));
+        $total    = (int)$totalRow['cnt'];
+
+        $result = DBselect(
+            'SELECT a.articleid, a.title, a.content_type, a.published_at,' .
+            ' c.name AS category_name,' .
+            ' u.name AS author_name, u.surname AS author_surname' .
+            ' FROM zbx_faq_article a' .
+            ' LEFT JOIN zbx_faq_category c ON c.categoryid=a.categoryid' .
+            ' LEFT JOIN users u ON u.userid=a.created_by' .
+            ' WHERE ' . $whereClause . ' ORDER BY a.published_at DESC',
+            $limit, $offset
+        );
+
+        $rows = [];
+        while ($row = DBfetch($result)) {
+            $rows[] = $row;
+        }
+
+        return [$total, $rows];
     }
 }

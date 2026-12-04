@@ -146,6 +146,25 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 
 ## Changelog
 
+### v2.4.0 (2026-12-04)
+
+**Busca por palavra com índice FULLTEXT:**
+- `FaqArticles` tenta `MATCH(title, content) AGAINST (... IN BOOLEAN MODE)` primeiro (usa
+  índice, aceita múltiplas palavras com prefixo) e só cai para `LIKE '%...%'` (sem índice) se
+  a busca fulltext não retornar nada — preserva a busca por substring/frase literal de antes
+  sem regressão, só troca o caminho feliz para um mais rápido.
+- Novo índice `ft_faq_art_search` em `(title, content)` no `install.sql`, aditivo e
+  idempotente (`ADD FULLTEXT INDEX IF NOT EXISTS`) — não quebra instalação em banco que já
+  tenha a tabela, e a ausência dele (ex. versão de MariaDB mais antiga) só desativa o atalho
+  rápido, nunca a busca em si.
+
+**Segurança (continuação):**
+- Preview de HTML no editor (`write.edit.php`/`review.edit.php`) jogava o conteúdo digitado
+  direto em `innerHTML` sem sanitização — self-XSS (mesmo usuário), mas inconsistente com o
+  resto do módulo. Novo `faqSanitizePreviewHtml()` em `faq.common.js.php` (via `DOMParser`)
+  replica a mesma política do `sanitizeFaqHtml()` do servidor: remove `script/style/iframe/
+  object/embed/form`, mantém só `href/src/alt/title`, bloqueia `javascript:`/`data:`/etc.
+
 ### v2.3.1 (2026-12-04)
 
 **Segurança — CSRF real (não só `X-Requested-With`):**
