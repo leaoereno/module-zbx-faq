@@ -826,8 +826,10 @@ select.faq-select option { font-size: 13px; padding: 6px; line-height: 1.4; }
 
 .faq-art-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
 .faq-print-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   background: var(--faq-bg-alt); border: 1px solid var(--faq-border); border-radius: var(--faq-radius-sm);
   padding: 6px 12px; font-size: 12px; cursor: pointer; color: var(--faq-text); white-space: nowrap;
+  width: auto; text-align: center; line-height: normal;
 }
 .faq-print-btn:hover { background: var(--faq-accent-bg); }
 

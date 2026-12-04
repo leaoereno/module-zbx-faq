@@ -337,6 +337,14 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
   `widget/README.md`. Não testado contra Zabbix/MariaDB ao vivo; validar no lab antes de
   produção, inclusive se o F5 bloqueia o `.js` estático desse caminho específico.
 
+### v2.12.5 (2026-12-04)
+
+**Fix de UI:** botão "Exportar" (`zbx.faq.view.php`) ficava mais largo que o conteúdo
+(ícone+texto), com o texto grudado à esquerda em vez de centralizado — provável herança
+de `min-width`/alinhamento do CSS nativo de `<button>` do Zabbix. `.faq-print-btn` agora
+usa `display:inline-flex` com `align-items`/`justify-content:center`, independente de
+qualquer largura herdada.
+
 ### v2.12.4 (2026-12-04)
 
 **Fix crítico de produção:** `zbx.faq.view.php` (visualização pública do artigo) jogava
