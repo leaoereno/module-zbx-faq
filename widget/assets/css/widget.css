@@ -1,0 +1,42 @@
+div.dashboard-widget-zbx_faq_insights .faqw-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, .2);
+  font-size: 12px;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-row:last-child {
+  border-bottom: none;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-label a {
+  color: inherit;
+  text-decoration: none;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-label a:hover {
+  text-decoration: underline;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-count {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-msg {
+  padding: 10px 12px;
+  color: #888;
+  font-size: 12px;
+}
+div.dashboard-widget-zbx_faq_insights .faqw-msg-error {
+  color: #c0392b;
+}

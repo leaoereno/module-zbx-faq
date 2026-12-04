@@ -23,6 +23,7 @@ Desenvolvido por [Rafael M. A. Leão Ereno](https://github.com/leaoereno)
 - **Feedback loop de busca**: toda busca sem resultado fica registrada, com atalho pra criar o artigo faltante
 - **Artigos relacionados**: artigos que compartilham tags aparecem na sidebar de qualquer artigo
 - **Lacunas de runbook**: registra problemas reais do Zabbix sem nenhum artigo vinculado, com feedback "isso ajudou?" e relatório semanal por e-mail
+- **Widget de Dashboard** (`widget/`, módulo à parte — ver seção própria): artigos mais acessados, lacunas de runbook e buscas sem resultado direto num dashboard do Zabbix
 
 ---
 
@@ -128,6 +129,18 @@ chown apache:apache /usr/share/zabbix/modules/module-zbx-faq/assets/offline-mirr
 
 Sem o cron, o export só roda quando alguém clica em "Exportar agora" em
 Administração → Notificações.
+
+### 7. Widget de Dashboard (opcional)
+
+```bash
+cd /usr/share/zabbix/modules
+ln -s module-zbx-faq/widget module-zbx-faq-widget
+```
+
+Depois, **Administração → Geral → Módulos** → Verificar atualizações → Ativar
+**FAQ — Insights**. Ver `widget/README.md` para detalhes (é um módulo Zabbix separado,
+obrigatório pelo próprio framework de widgets — não dá pra misturar no manifest do
+módulo principal).
 
 ---
 
@@ -273,6 +286,22 @@ listagens normais.
 
 ---
 
+## Widget de Dashboard
+
+Pasta `widget/` — um **módulo Zabbix separado** (manifest próprio com
+`"type": "widget"`, namespace `ZbxFaqWidget`), porque é assim que o framework de
+widgets de Dashboard do Zabbix 7.0 funciona: não dá pra registrar um widget dentro do
+manifest de um módulo de página normal. Mesmo repositório, instalação à parte (symlink,
+ver passo 7 da instalação acima) — detalhes e limitações conhecidas em
+[`widget/README.md`](widget/README.md).
+
+Mostra três modos (configuráveis no próprio widget): artigos mais acessados, lacunas de
+runbook e buscas sem resultado — os dois últimos restritos a SuperAdmin. Só lê as
+tabelas `zbx_faq_*` do módulo principal (nenhuma tabela própria), com a mesma
+segmentação por grupo da listagem normal de artigos.
+
+---
+
 ## Notas Técnicas
 
 ### `submit_action` vs `action`
@@ -296,6 +325,17 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 ---
 
 ## Changelog
+
+### widget/ v1.0.0 (2026-12-04)
+
+- Novo módulo separado `widget/` — widget de Dashboard "FAQ — Insights" (manifest
+  próprio, `"type": "widget"`, namespace `ZbxFaqWidget`). Três modos: artigos mais
+  acessados, lacunas de runbook e buscas sem resultado (os dois últimos SuperAdmin-only).
+  Estrutura seguida à risca do tutorial oficial de widgets do Zabbix 7.0 (`Widget.php`,
+  `includes/WidgetForm.php`, `actions/WidgetView.php`, `views/widget.view.php` +
+  `widget.edit.php`, `assets/js/class.widget.js`). Instalação via symlink — ver
+  `widget/README.md`. Não testado contra Zabbix/MariaDB ao vivo; validar no lab antes de
+  produção, inclusive se o F5 bloqueia o `.js` estático desse caminho específico.
 
 ### v2.12.1 (2026-12-04)
 

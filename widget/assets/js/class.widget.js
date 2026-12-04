@@ -1,0 +1,2 @@
+class WidgetZbxFaqInsights extends CWidget {
+}

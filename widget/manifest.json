@@ -1,0 +1,24 @@
+{
+    "manifest_version": 2,
+    "id": "zbx_faq_insights",
+    "type": "widget",
+    "name": "FAQ — Insights",
+    "namespace": "ZbxFaqWidget",
+    "version": "1.0.0",
+    "author": "Rafael M. A. Leão Ereno - MALE",
+    "description": "Widget de Dashboard com dados do módulo FAQ: artigos mais acessados, lacunas de runbook e buscas sem resultado.",
+    "url": "https://github.com/leaoereno/module-zbx-faq",
+    "icon": "",
+    "actions": {
+        "widget.zbx_faq_insights.view": {
+            "class": "WidgetView"
+        }
+    },
+    "widget": {
+        "js_class": "WidgetZbxFaqInsights"
+    },
+    "assets": {
+        "css": ["widget.css"],
+        "js": ["class.widget.js"]
+    }
+}
