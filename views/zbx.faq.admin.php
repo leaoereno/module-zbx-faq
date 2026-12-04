@@ -33,7 +33,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
         echo '<td>' . ($node['parent_id'] ? '' : '<em>Raiz</em>') . '</td>';
         echo '<td>';
         echo '<button type="button" class="faq-btn faq-btn-sm faq-btn-outline" onclick="catEdit(' . $catId . ')">Editar</button> ';
-        echo '<button type="button" class="faq-btn faq-btn-sm faq-btn-danger" onclick="catDelete(' . $catId . ')">Excluir</button>';
+        echo '<button type="button" class="faq-btn faq-btn-sm faq-btn-danger" onclick="catDelete(' . $catId . ', this)">Excluir</button>';
         echo '</td>';
         echo '</tr>';
         if (!empty($node['children'])) {
@@ -155,9 +155,9 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
             <td>
                 <div class="faq-card-actions" style="border:none;padding:0;margin:0">
                     <?php if ($st === 2): ?>
-                    <button type="button" class="faq-btn faq-btn-sm faq-btn-warning" onclick="articleArchive(<?= (int)$art['articleid'] ?>)">Arquivar</button>
+                    <button type="button" class="faq-btn faq-btn-sm faq-btn-warning" onclick="articleArchive(<?= (int)$art['articleid'] ?>, this)">Arquivar</button>
                     <?php endif; ?>
-                    <button type="button" class="faq-btn faq-btn-sm faq-btn-danger" onclick="articleDelete(<?= (int)$art['articleid'] ?>)">Excluir</button>
+                    <button type="button" class="faq-btn faq-btn-sm faq-btn-danger" onclick="articleDelete(<?= (int)$art['articleid'] ?>, this)">Excluir</button>
                 </div>
             </td>
         </tr>
@@ -264,6 +264,7 @@ var faqAdminCsrf = <?= json_encode($csrf) ?>;
 
 </div><!-- .faq-wrap -->
 <?php include __DIR__ . '/faq.common.css.php'; ?>
+<?php include __DIR__ . '/faq.common.js.php'; ?>
 <script>
 // Funções globais (acessíveis via onclick no HTML)
 var _faqAdminCatId = 0;
@@ -279,42 +280,45 @@ function catEdit(id) {
     document.getElementById('cat-name').focus();
 }
 
-function catDelete(id) {
-
-    fetch('zabbix.php?action=zbx.faq.admin.category.delete', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
-        body: 'categoryid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.category_delete || '')
-    }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.success) window.location.reload();
-        else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
-    }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
+function catDelete(id, btn) {
+    faqConfirmClick(btn, function(){
+        fetch('zabbix.php?action=zbx.faq.admin.category.delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+            body: 'categoryid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.category_delete || '')
+        }).then(function(r){ return r.json(); }).then(function(d){
+            if (d.success) window.location.reload();
+            else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
+        }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
+    });
 }
 
-function articleDelete(id) {
-
-    fetch('zabbix.php?action=zbx.faq.admin.article.delete', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
-        body: 'articleid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.article_delete || '')
-    }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.success) window.location.reload();
-        else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
-    }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
+function articleDelete(id, btn) {
+    faqConfirmClick(btn, function(){
+        fetch('zabbix.php?action=zbx.faq.admin.article.delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+            body: 'articleid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.article_delete || '')
+        }).then(function(r){ return r.json(); }).then(function(d){
+            if (d.success) window.location.reload();
+            else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
+        }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
+    });
 }
 
-function articleArchive(id) {
-
-    // Chama o save de revisão com action=archive (status=3)
-    fetch('zabbix.php?action=zbx.faq.review.save', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
-        body: 'articleid=' + encodeURIComponent(id) + '&submit_action=archive' +
-              '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.review_save || '')
-    }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.success) window.location.reload();
-        else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
-    }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
+function articleArchive(id, btn) {
+    faqConfirmClick(btn, function(){
+        // Chama o save de revisão com action=archive (status=3)
+        fetch('zabbix.php?action=zbx.faq.review.save', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+            body: 'articleid=' + encodeURIComponent(id) + '&submit_action=archive' +
+                  '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.review_save || '')
+        }).then(function(r){ return r.json(); }).then(function(d){
+            if (d.success) window.location.reload();
+            else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
+        }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
+    });
 }
 
 function faqAdminMsg(text, ok) {

@@ -194,28 +194,35 @@ window.faqInitUploadAutoSave = function(areaId, inputId, listId, articleId, getI
     }
 };
 
-window.faqDeleteMedia = function(mediaId, btn) {
-    /* confirm()/alert() são bloqueados silenciosamente pelo Firefox no contexto do Zabbix —
-       usar confirmação em dois cliques em vez de dialog nativo. */
+/* confirm()/alert() são bloqueados silenciosamente pelo Firefox no contexto do Zabbix —
+   usar confirmação em dois cliques em vez de dialog nativo pra qualquer ação destrutiva. */
+window.faqConfirmClick = function(btn, onConfirmed) {
     if (btn.dataset.faqConfirm !== '1') {
         btn.dataset.faqConfirm = '1';
-        var original = btn.textContent;
+        btn.dataset.faqOriginalText = btn.textContent;
         btn.textContent = 'Confirmar?';
         btn.classList.add('faq-btn-confirming');
         setTimeout(function(){
             if (btn.isConnected) {
                 btn.dataset.faqConfirm = '0';
-                btn.textContent = original;
+                btn.textContent = btn.dataset.faqOriginalText;
                 btn.classList.remove('faq-btn-confirming');
             }
         }, 4000);
         return;
     }
-    btn.disabled = true;
-    var csrfDelete = (window.faqMediaCsrf && window.faqMediaCsrf.delete) || '';
-    fetch('zabbix.php?action=zbx.faq.media.delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},'body':'mediaid='+mediaId+'&_csrf_token='+encodeURIComponent(csrfDelete)})
-    .then(function(r){return r.json();})
-    .then(function(d){ if(d.success) document.getElementById('faq-media-'+mediaId).remove(); else{ btn.disabled=false; if(window.showMsg) showMsg('Erro ao remover arquivo.',false); else console.error('Delete erro:',d); } });
+    btn.dataset.faqConfirm = '0';
+    onConfirmed();
+};
+
+window.faqDeleteMedia = function(mediaId, btn) {
+    faqConfirmClick(btn, function(){
+        btn.disabled = true;
+        var csrfDelete = (window.faqMediaCsrf && window.faqMediaCsrf.delete) || '';
+        fetch('zabbix.php?action=zbx.faq.media.delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},'body':'mediaid='+mediaId+'&_csrf_token='+encodeURIComponent(csrfDelete)})
+        .then(function(r){return r.json();})
+        .then(function(d){ if(d.success) document.getElementById('faq-media-'+mediaId).remove(); else{ btn.disabled=false; if(window.showMsg) showMsg('Erro ao remover arquivo.',false); else console.error('Delete erro:',d); } });
+    });
 };
 
 /* ---- Lightbox ---- */

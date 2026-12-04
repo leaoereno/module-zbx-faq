@@ -202,6 +202,20 @@
 }
 .faq-select:focus { border-color: var(--faq-accent); box-shadow: 0 0 0 3px var(--faq-accent-bg); }
 .faq-select-full { width: 100%; }
+/* O CSS global do Zabbix tem regras de maior especificidade pra <select> e sobrescreve
+   altura/padding/box-sizing acima — forçar com !important. appearance:none (não
+   menulist) é mantido de propósito, pro chevron custom do background-image continuar
+   aparecendo em vez do nativo do navegador. */
+select.faq-select {
+  height: auto !important;
+  min-height: 34px !important;
+  line-height: 1.4 !important;
+  box-sizing: border-box !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  padding: 6px 28px 6px 10px !important;
+}
+select.faq-select option { font-size: 13px; padding: 6px; line-height: 1.4; }
 .faq-textarea {
   width: 100%;
   padding: 8px 10px;

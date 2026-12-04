@@ -53,6 +53,25 @@ class FaqReviewSave extends CController {
 
         $oldStatus = (int)$article['status'];
 
+        // Arquivar é restrito a Super Admin: isAdminOrAbove() (checkPermissions) libera Admin
+        // comum também, mas a intenção documentada em FaqAdmin.php é "SuperAdmin-only".
+        if ($submitAction === 'archive' && !$this->isSuperAdmin()) {
+            $this->setResponse(new CControllerResponseData([
+                'main_block' => json_encode(['success' => false, 'error' => 'Apenas Super Admin pode arquivar artigos.'])
+            ]));
+            return;
+        }
+
+        // publish/reject só fazem sentido vindo de "em revisão"; archive só de "publicado".
+        // Evita, via requisição direta, publicar um rascunho ou rejeitar um artigo já publicado.
+        $expectedStatus = ['publish' => 1, 'reject' => 1, 'archive' => 2];
+        if (isset($expectedStatus[$submitAction]) && $oldStatus !== $expectedStatus[$submitAction]) {
+            $this->setResponse(new CControllerResponseData([
+                'main_block' => json_encode(['success' => false, 'error' => 'Status do artigo mudou, recarregue a página.'])
+            ]));
+            return;
+        }
+
         DBstart();
         $ok = true;
 
