@@ -112,6 +112,29 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
 
 <!-- ===== TAB ARTIGOS ===== -->
 <?php elseif ($tab === 'articles'): ?>
+
+<div class="faq-admin-section" style="margin-bottom:20px">
+    <div class="faq-vs-title" style="margin-bottom:8px">Importar CSV em massa</div>
+    <p style="font-size:12px;color:var(--faq-muted);margin:0 0 10px">
+        Colunas (cabeçalho obrigatório): <code>title</code>, <code>content</code>, <code>categoria</code>
+        (obrigatórias) — <code>content_type</code> (<code>texto</code>/<code>markdown</code>/<code>html</code>,
+        padrão <code>markdown</code>), <code>tags</code> e <code>grupos</code> (nomes separados por <code>|</code>),
+        <code>status</code> (<code>rascunho</code> padrão, ou <code>publicado</code>) — opcionais.
+        A <code>categoria</code> precisa já existir (crie na aba Categorias antes de importar); tags novas são
+        criadas automaticamente. Categorias existentes:
+        <em><?= $flatCats ? htmlspecialchars(implode(', ', array_column($flatCats, 'name'))) : '(nenhuma)' ?></em>
+    </p>
+    <form id="faq-import-form" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="faq-import-file" accept=".csv,text/csv" required>
+        <select id="faq-import-delim" class="form-input">
+            <option value=",">Delimitador: vírgula (,)</option>
+            <option value=";">Delimitador: ponto e vírgula (;)</option>
+        </select>
+        <button type="submit" class="faq-btn faq-btn-primary faq-btn-sm">📤 Importar</button>
+    </form>
+    <div id="faq-import-results" style="margin-top:10px"></div>
+</div>
+
 <?php if ($articles): ?>
 <table class="faq-table">
     <thead>
@@ -361,4 +384,50 @@ function faqDeleteTag(tagId, tagName, btn) {
     })
     .catch(function(){ btn.disabled = false; faqAdminMsg('Erro de comunicação.', false); });
 }
+
+(function(){
+    var form = document.getElementById('faq-import-form');
+    if (!form) return;
+    form.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var fileInput = document.getElementById('faq-import-file');
+        var resultsEl = document.getElementById('faq-import-results');
+        if (!fileInput.files.length) { faqAdminMsg('Escolha um arquivo CSV.', false); return; }
+
+        var fd = new FormData();
+        fd.append('csv_file', fileInput.files[0]);
+        fd.append('delimiter', document.getElementById('faq-import-delim').value);
+        fd.append('_csrf_token', faqAdminCsrf.article_import || '');
+
+        var btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.textContent = 'Importando...';
+        resultsEl.innerHTML = '';
+
+        fetch('zabbix.php?action=zbx.faq.admin.article.import', {
+            method: 'POST',
+            headers: {'X-Requested-With': 'XMLHttpRequest'},
+            body: fd
+        }).then(function(r){ return r.json(); }).then(function(d){
+            btn.disabled = false; btn.textContent = '📤 Importar';
+            if (!d.success) { faqAdminMsg('Erro: ' + (d.error || 'Falha na importação.'), false); return; }
+
+            var escHtml = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+            var html = '<div class="faq-msg faq-msg-ok" style="margin-bottom:6px">' +
+                       d.created + ' artigo(s) importado(s) com sucesso.</div>';
+            if (d.errors && d.errors.length) {
+                html += '<div class="faq-msg faq-msg-err" style="white-space:normal">' +
+                        d.errors.length + ' linha(s) com erro:<ul style="margin:6px 0 0 18px">';
+                d.errors.forEach(function(e){
+                    html += '<li>Linha ' + (e.row|0) + ': ' + escHtml(e.message) + '</li>';
+                });
+                html += '</ul></div>';
+            }
+            resultsEl.innerHTML = html;
+            if (d.created > 0) setTimeout(function(){ window.location.reload(); }, 2500);
+        }).catch(function(){
+            btn.disabled = false; btn.textContent = '📤 Importar';
+            faqAdminMsg('Erro de comunicação.', false);
+        });
+    });
+})();
 </script>

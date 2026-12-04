@@ -452,9 +452,21 @@ trait FaqPermission {
         $tags     = (array)$this->getInput('tags', []);
         $groupIds = array_map('intval', (array)$this->getInput('groups', []));
 
-        // Tags — sempre atualiza
+        $this->applyTagsAndGroups($articleId, $tags, $this->hasInput('groups') ? $groupIds : null);
+    }
+
+    /**
+     * Substitui as tags e (se $groupIds não for null) os grupos de um artigo. Usado tanto
+     * pelo fluxo normal de edição (saveTagsAndGroups, acima) quanto pela importação em
+     * massa — que não tem $this->getInput('tags'/'groups') porque os valores vêm de uma
+     * linha de CSV, não do corpo do POST.
+     *
+     * @param string[]   $tagNames  Nomes de tag; cria a tag se ainda não existir.
+     * @param int[]|null $groupIds  usrgrpid; null preserva os grupos já atribuídos.
+     */
+    protected function applyTagsAndGroups(int $articleId, array $tagNames, ?array $groupIds): void {
         DBexecute('DELETE FROM zbx_faq_article_tag WHERE articleid=' . $articleId);
-        foreach ($tags as $tagName) {
+        foreach ($tagNames as $tagName) {
             $tagName = trim((string)$tagName);
             if ($tagName === '') continue;
             $tagRow = DBfetch(DBselect('SELECT tagid FROM zbx_faq_tag WHERE name=' . zbx_dbstr($tagName)));
@@ -468,8 +480,7 @@ trait FaqPermission {
             DBexecute('INSERT INTO zbx_faq_article_tag (article_tagid,articleid,tagid) VALUES (' . $atId . ',' . $articleId . ',' . $tagId . ')');
         }
 
-        // Grupos — só atualiza se groups[] foi explicitamente enviado no POST
-        if (!$this->hasInput('groups')) {
+        if ($groupIds === null) {
             return; // Preserva grupos existentes
         }
 

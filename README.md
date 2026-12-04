@@ -146,6 +146,25 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 
 ## Changelog
 
+### v2.6.0 (2026-12-04)
+
+**Importação em massa de artigos (CSV):**
+- Nova seção na aba Artigos da Administração (SuperAdmin-only) com upload de CSV.
+- Colunas: `title`, `content`, `categoria` (obrigatórias); `content_type`
+  (`texto`/`markdown`/`html`, padrão `markdown`), `tags` e `grupos` (nomes separados por
+  `|`), `status` (`rascunho` padrão ou `publicado`) — opcionais.
+- Cada linha é processada e commitada independentemente — uma linha com categoria ou grupo
+  inexistente não aborta o lote inteiro, só essa linha (erro reportado com o número da
+  linha). Tags novas são criadas automaticamente; categoria e grupos precisam já existir
+  (nomes resolvidos por match exato case-insensitive).
+- Detecta e converte automaticamente CSV exportado em Windows-1252 pelo Excel (comum em
+  pt-BR) para UTF-8, e remove BOM se presente — sem isso acento vira caractere quebrado.
+  Suporta `,` e `;` como delimitador. Limite de 1000 linhas e 5MB por importação.
+- Nova action `zbx.faq.admin.article.import`, reaproveita a mesma lógica de tags/grupos do
+  editor normal (`FaqPermission::applyTagsAndGroups`, extraída de `saveTagsAndGroups`).
+  Testado com CSV multi-linha entre aspas, delimitador `;`, categoria/grupo inexistente,
+  linha vazia no meio, acentos em Windows-1252 e BOM UTF-8.
+
 ### v2.5.0 (2026-12-04)
 
 **Novas funcionalidades:**
