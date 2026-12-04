@@ -1029,6 +1029,24 @@ select.faq-select option { font-size: 13px; padding: 6px; line-height: 1.4; }
 .faq-rel-item:hover { color: var(--faq-accent); }
 .faq-rel-cat { display: block; font-size: 11px; color: var(--faq-muted); margin-top: 2px; }
 
+/* Runbook feedback (útil / não ajudou) */
+.faq-vote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--faq-border);
+  border-radius: var(--faq-radius-sm);
+  background: var(--faq-bg);
+  color: var(--faq-text);
+  cursor: pointer;
+}
+.faq-vote-btn:hover { border-color: var(--faq-accent); }
+.faq-vote-btn.active { background: var(--faq-accent); color: #fff; border-color: var(--faq-accent); }
+.faq-vote-btn:disabled { opacity: .6; cursor: default; }
+.faq-vote-count { font-weight: 700; }
+
 /* ================================================================
    LIGHTBOX
    ================================================================ */

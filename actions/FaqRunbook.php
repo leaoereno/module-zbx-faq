@@ -68,13 +68,86 @@ class FaqRunbook extends CController {
             }
         }
 
+        // Nenhum runbook achado pra um evento de verdade (não pro preview manual do
+        // admin) = lacuna de documentação — registra pra Administração → Lacunas.
+        if ($eventId > 0 && $pairs && !$articles) {
+            $this->logRunbookMiss($pairs, $eventId);
+        }
+
+        // "Isso ajudou?" só faz sentido vindo de um evento real — contagens atuais +
+        // o voto do próprio usuário, pra já renderizar o estado certo sem round-trip.
+        $feedback = $eventId > 0 && $articles
+            ? $this->getFeedbackSummary(array_column($articles, 'articleid'), $eventId)
+            : [];
+
         $response = new CControllerResponseData([
             'articles' => $articles,
             'pairs'    => $pairs,
             'eventid'  => $eventId,
             'is_sa'    => $this->isSuperAdmin(),
+            'feedback' => $feedback,
+            'csrf'     => ['feedback' => $this->csrfToken('zbx.faq.runbook.feedback')],
         ]);
         $response->setTitle(_('FAQ — Runbooks'));
         $this->setResponse($response);
+    }
+
+    /**
+     * Best-effort — nunca derruba a página de runbooks se falhar. Cada par é
+     * verdadeiramente "sem runbook": a query acima já casou por OR entre todos eles e
+     * não achou nenhum artigo, então nenhum par individual tem vínculo.
+     */
+    private function logRunbookMiss(array $pairs, int $eventId): void {
+        try {
+            $userId = $this->getCurrentUserId();
+            $now    = time();
+            foreach ($pairs as $pair) {
+                $missId = $this->nextId('zbx_faq_runbook_miss', 'missid');
+                DBexecute(
+                    'INSERT INTO zbx_faq_runbook_miss (missid, tag_name, tag_value, eventid, userid, searched_at) VALUES (' .
+                    $missId . ',' . zbx_dbstr(mb_substr($pair['tag'], 0, 255)) . ',' .
+                    ($pair['value'] !== '' ? zbx_dbstr(mb_substr($pair['value'], 0, 255)) : 'NULL') . ',' .
+                    $eventId . ',' . $userId . ',' . $now . ')'
+                );
+            }
+        }
+        catch (\Throwable $e) {
+            // best-effort, ver docblock
+        }
+    }
+
+    /**
+     * @return array<int, array{helpful: int, unhelpful: int, my_vote: ?int}>
+     */
+    private function getFeedbackSummary(array $articleIds, int $eventId): array {
+        $ids = array_values(array_unique(array_map('intval', $articleIds)));
+        if (!$ids) {
+            return [];
+        }
+
+        $summary = [];
+        foreach ($ids as $id) {
+            $summary[$id] = ['helpful' => 0, 'unhelpful' => 0, 'my_vote' => null];
+        }
+
+        $result = DBselect(
+            'SELECT articleid, helpful, COUNT(*) AS cnt FROM zbx_faq_runbook_feedback' .
+            ' WHERE articleid IN (' . implode(',', $ids) . ') AND eventid=' . $eventId .
+            ' GROUP BY articleid, helpful'
+        );
+        while ($row = DBfetch($result)) {
+            $summary[(int)$row['articleid']][(int)$row['helpful'] === 1 ? 'helpful' : 'unhelpful'] = (int)$row['cnt'];
+        }
+
+        $userId = $this->getCurrentUserId();
+        $myVotes = DBselect(
+            'SELECT articleid, helpful FROM zbx_faq_runbook_feedback' .
+            ' WHERE articleid IN (' . implode(',', $ids) . ') AND eventid=' . $eventId . ' AND userid=' . $userId
+        );
+        while ($row = DBfetch($myVotes)) {
+            $summary[(int)$row['articleid']]['my_vote'] = (int)$row['helpful'];
+        }
+
+        return $summary;
     }
 }

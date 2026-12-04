@@ -62,6 +62,7 @@ class Module extends CModule {
             fn() => $this->migrationV4Staleness()
         );
         $this->runMigration('v5_search_miss', 'zbx_faq_search_miss', fn() => $this->migrationV5SearchMiss());
+        $this->runMigration('v6_runbook_insights', 'zbx_faq_runbook_miss', fn() => $this->migrationV6RunbookInsights());
     }
 
     /**
@@ -388,6 +389,49 @@ CREATE TABLE IF NOT EXISTS zbx_faq_search_miss (
     KEY idx_faq_search_miss_query (query),
     KEY idx_faq_search_miss_date (searched_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+SQL,
+        ];
+    }
+
+    private function migrationV6RunbookInsights(): array {
+        return [
+            <<<'SQL'
+CREATE TABLE IF NOT EXISTS zbx_faq_runbook_miss (
+    missid      BIGINT UNSIGNED NOT NULL,
+    tag_name    VARCHAR(255)    NOT NULL,
+    tag_value   VARCHAR(255)    NULL DEFAULT NULL,
+    eventid     BIGINT UNSIGNED NULL DEFAULT NULL,
+    userid      BIGINT UNSIGNED NOT NULL,
+    searched_at INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (missid),
+    KEY idx_faq_rb_miss_tag (tag_name, tag_value),
+    KEY idx_faq_rb_miss_date (searched_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+SQL,
+            <<<'SQL'
+CREATE TABLE IF NOT EXISTS zbx_faq_runbook_feedback (
+    feedbackid BIGINT UNSIGNED NOT NULL,
+    articleid  BIGINT UNSIGNED NOT NULL,
+    eventid    BIGINT UNSIGNED NOT NULL,
+    userid     BIGINT UNSIGNED NOT NULL,
+    helpful    TINYINT(1)      NOT NULL,
+    created_at INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (feedbackid),
+    UNIQUE KEY uq_faq_rb_fb (articleid, eventid, userid),
+    KEY idx_faq_rb_fb_article (articleid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+SQL,
+            <<<'SQL'
+INSERT INTO role_rule (role_ruleid, roleid, type, name, value_int, value_str, value_moduleid)
+SELECT
+    (SELECT COALESCE(MAX(role_ruleid), 0) FROM role_rule) + ROW_NUMBER() OVER (ORDER BY r.roleid),
+    r.roleid, 2, 'actions', 1, 'zbx.faq.runbook.feedback', NULL
+FROM role r
+WHERE r.type IN (1, 2, 3)
+  AND NOT EXISTS (
+      SELECT 1 FROM role_rule rr2
+      WHERE rr2.roleid=r.roleid AND rr2.value_str='zbx.faq.runbook.feedback' AND rr2.type=2
+  )
 SQL,
         ];
     }

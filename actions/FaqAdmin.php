@@ -18,7 +18,7 @@ class FaqAdmin extends CController {
 
     protected function checkInput(): bool {
         return $this->validateInput([
-            'tab'  => 'in categories,articles,tags,notifications,runbooks,searches',
+            'tab'  => 'in categories,articles,tags,notifications,runbooks,searches,runbook_gaps',
             'page' => 'ge 1',
         ]);
     }
@@ -130,6 +130,17 @@ class FaqAdmin extends CController {
         $searchMisses = [];
         while ($sm = DBfetch($searchMissesRes)) { $searchMisses[] = $sm; }
 
+        // Lacunas de runbook: combinações de tag de evento real que nunca acharam
+        // nenhum artigo vinculado (ver FaqRunbook::logRunbookMiss()).
+        $runbookGapsRes = DBselect(
+            'SELECT tag_name, tag_value, COUNT(*) AS miss_count, COUNT(DISTINCT eventid) AS event_count,' .
+            ' MAX(searched_at) AS last_seen' .
+            ' FROM zbx_faq_runbook_miss GROUP BY tag_name, tag_value ORDER BY miss_count DESC, last_seen DESC',
+            50
+        );
+        $runbookGaps = [];
+        while ($rg = DBfetch($runbookGapsRes)) { $runbookGaps[] = $rg; }
+
         $response = new CControllerResponseData([
             'tab'                 => $tab,
             'categories'          => $categories,
@@ -145,6 +156,7 @@ class FaqAdmin extends CController {
             'published_articles'  => $publishedArticles,
             'last_export_at'      => $lastExportAt,
             'search_misses'       => $searchMisses,
+            'runbook_gaps'        => $runbookGaps,
             'is_sa'               => $isSA,
             'csrf'                => [
                 'category_save'   => $this->csrfToken('zbx.faq.admin.category.save'),

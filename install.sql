@@ -139,3 +139,32 @@ CREATE TABLE IF NOT EXISTS zbx_faq_search_miss (
     KEY idx_faq_search_miss_query (query),
     KEY idx_faq_search_miss_date (searched_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Migração v2.12.0: "insights" de runbook — fecham o loop entre o módulo e os
+-- problemas reais do Zabbix. zbx_faq_runbook_miss registra toda busca de runbook por
+-- tag de evento que não achou nenhum artigo (ver Administração → Lacunas);
+-- zbx_faq_runbook_feedback guarda o "isso ajudou?" de quem abriu o runbook a partir de
+-- um evento de verdade.
+CREATE TABLE IF NOT EXISTS zbx_faq_runbook_miss (
+    missid      BIGINT UNSIGNED NOT NULL,
+    tag_name    VARCHAR(255)    NOT NULL,
+    tag_value   VARCHAR(255)    NULL DEFAULT NULL,
+    eventid     BIGINT UNSIGNED NULL DEFAULT NULL,
+    userid      BIGINT UNSIGNED NOT NULL,
+    searched_at INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (missid),
+    KEY idx_faq_rb_miss_tag (tag_name, tag_value),
+    KEY idx_faq_rb_miss_date (searched_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS zbx_faq_runbook_feedback (
+    feedbackid BIGINT UNSIGNED NOT NULL,
+    articleid  BIGINT UNSIGNED NOT NULL,
+    eventid    BIGINT UNSIGNED NOT NULL,
+    userid     BIGINT UNSIGNED NOT NULL,
+    helpful    TINYINT(1)      NOT NULL,
+    created_at INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (feedbackid),
+    UNIQUE KEY uq_faq_rb_fb (articleid, eventid, userid),
+    KEY idx_faq_rb_fb_article (articleid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

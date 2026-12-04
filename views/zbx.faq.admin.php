@@ -16,6 +16,7 @@ $runbookLinks = $data['runbook_links'] ?? [];
 $pubArticles  = $data['published_articles'] ?? [];
 $lastExportAt = $data['last_export_at'] ?? null;
 $searchMisses = $data['search_misses'] ?? [];
+$runbookGaps  = $data['runbook_gaps']  ?? [];
 $isSA         = (bool)($data['is_sa'] ?? false);
 $csrf         = $data['csrf'] ?? [];
 $totalPages   = $total > 0 ? ceil($total / $limit) : 1;
@@ -58,6 +59,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
     <a href="?action=zbx.faq.admin&tab=articles"   class="faq-tab<?= $tab==='articles'?' active':'' ?>">📄 Artigos</a>
     <a href="?action=zbx.faq.admin&tab=tags"          class="faq-tab<?= $tab==='tags'?' active':'' ?>">🏷️ Tags</a>
     <a href="?action=zbx.faq.admin&tab=runbooks"      class="faq-tab<?= $tab==='runbooks'?' active':'' ?>">🔗 Runbooks</a>
+    <a href="?action=zbx.faq.admin&tab=runbook_gaps"  class="faq-tab<?= $tab==='runbook_gaps'?' active':'' ?>">🧩 Lacunas<?= $runbookGaps ? ' (' . count($runbookGaps) . ')' : '' ?></a>
     <a href="?action=zbx.faq.admin&tab=searches"      class="faq-tab<?= $tab==='searches'?' active':'' ?>">🔍 Buscas<?= $searchMisses ? ' (' . count($searchMisses) . ')' : '' ?></a>
     <a href="?action=zbx.faq.admin&tab=notifications" class="faq-tab<?= $tab==='notifications'?' active':'' ?>">🔔 Notificações</a>
 </div>
@@ -276,6 +278,37 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
     <?php endif; ?>
 </div>
 
+<?php elseif ($tab === 'runbook_gaps'): ?>
+<div>
+    <p style="font-size:13px;color:var(--color-text-secondary,#666);margin-bottom:12px">
+        Combinações de tag de evento real do Zabbix que já foram buscadas (pelo script
+        <code>FAQ: Ver Runbooks</code>, ver README) e nenhuma vez acharam um artigo
+        vinculado — problemas que o NOC enfrenta sem runbook nenhum.
+    </p>
+    <?php if ($runbookGaps): ?>
+    <table class="faq-table">
+        <thead><tr><th>Tag</th><th>Valor</th><th style="text-align:center">Buscas</th><th style="text-align:center">Eventos distintos</th><th>Última vez</th><th>Ações</th></tr></thead>
+        <tbody>
+            <?php foreach ($runbookGaps as $rg): ?>
+            <tr>
+                <td><code><?= htmlspecialchars($rg['tag_name']) ?></code></td>
+                <td><?= $rg['tag_value'] !== null ? '<code>' . htmlspecialchars($rg['tag_value']) . '</code>' : '<em style="color:var(--faq-muted)">qualquer</em>' ?></td>
+                <td style="text-align:center"><?= (int)$rg['miss_count'] ?></td>
+                <td style="text-align:center"><?= (int)$rg['event_count'] ?></td>
+                <td><?= date('d/m/Y H:i', (int)$rg['last_seen']) ?></td>
+                <td>
+                    <a class="faq-btn faq-btn-sm faq-btn-outline"
+                       href="?action=zbx.faq.admin&tab=runbooks&tag_name=<?= rawurlencode($rg['tag_name']) ?>&tag_value=<?= rawurlencode($rg['tag_value'] ?? '') ?>">+ Vincular</a>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php else: ?>
+    <p class="faq-empty">Nenhuma lacuna registrada ainda.</p>
+    <?php endif; ?>
+</div>
+
 <?php elseif ($tab === 'searches'): ?>
 <div>
     <p style="font-size:13px;color:var(--color-text-secondary,#666);margin-bottom:12px">
@@ -465,6 +498,14 @@ function faqAdminMsg(text, ok) {
 }
 
 document.addEventListener('DOMContentLoaded', function(){
+    // Prefill do form de Runbooks vindo do atalho "+ Vincular" em Administração → Lacunas.
+    var rbTagNameEl = document.getElementById('rb-tag-name');
+    if (rbTagNameEl) {
+        var qs = new URLSearchParams(window.location.search);
+        if (qs.has('tag_name')) rbTagNameEl.value = qs.get('tag_name');
+        if (qs.has('tag_value')) document.getElementById('rb-tag-value').value = qs.get('tag_value');
+    }
+
     var saveBtn   = document.getElementById('cat-save-btn');
     var cancelBtn = document.getElementById('cat-cancel-btn');
 

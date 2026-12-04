@@ -22,6 +22,7 @@ Desenvolvido por [Rafael M. A. Leão Ereno](https://github.com/leaoereno)
 - **Vencimento de artigos**: badge de "desatualizado" + lembrete por e-mail pra artigos publicados sem revisão confirmada há 180 dias
 - **Feedback loop de busca**: toda busca sem resultado fica registrada, com atalho pra criar o artigo faltante
 - **Artigos relacionados**: artigos que compartilham tags aparecem na sidebar de qualquer artigo
+- **Lacunas de runbook**: registra problemas reais do Zabbix sem nenhum artigo vinculado, com feedback "isso ajudou?" e relatório semanal por e-mail
 
 ---
 
@@ -177,6 +178,26 @@ com valor preenchido só casa com aquele valor exato. Só artigos **publicados**
 pro grupo do usuário aparecem como resultado — a mesma regra de visibilidade da listagem
 normal de artigos.
 
+### Lacunas: problemas sem runbook, e feedback de quem usou
+
+Toda vez que o script de evento é acionado e **nenhum** artigo é encontrado pras tags
+daquele evento, fica registrado em `zbx_faq_runbook_miss` — o mesmo loop de feedback da
+busca manual (ver "Feedback loop de busca" abaixo), só que do lado dos **incidentes
+reais**, não de texto digitado. **Administração → Lacunas** agrupa isso por tag
+(`tag_name`/`tag_value`), mostrando quantas buscas e quantos eventos distintos cada
+combinação já gerou sem documentação, com atalho "+ Vincular" que abre a aba Runbooks
+com a tag já preenchida.
+
+Quando um runbook **é** encontrado a partir de um evento, cada artigo mostrado ganha um
+par de botões 👍/👎 ("Isso ajudou a resolver?") — fica em `zbx_faq_runbook_feedback`,
+associado ao artigo + evento + usuário (um voto por combinação, atualizável). É o único
+sinal de qualidade real de uso em incidente que o módulo tem hoje; sem ele, "views" conta
+só quantas vezes a página abriu, não se o conteúdo realmente ajudou.
+
+Relatório semanal: `scripts/faq_maintenance.php --gaps-report` resume as lacunas dos
+últimos `--gaps-days` (padrão 7) e manda por e-mail pra todo SuperAdmin com a Media Type
+"FAQ Notifications" configurada. Ver seção "Vencimento de artigos" abaixo pro cron.
+
 ---
 
 ## Mirror Offline (resiliência operacional)
@@ -222,9 +243,14 @@ publicado sem essa confirmação (ou sem edição) há mais de **180 dias** ganh
   ```
   Cron sugerido:
   ```bash
-  0 7 * * * php /usr/share/zabbix/modules/module-zbx-faq/scripts/faq_maintenance.php \
+  0 7 * * *   php /usr/share/zabbix/modules/module-zbx-faq/scripts/faq_maintenance.php \
+      >> /var/log/faq-maintenance.log 2>&1
+  0 8 * * MON php /usr/share/zabbix/modules/module-zbx-faq/scripts/faq_maintenance.php --gaps-report \
       >> /var/log/faq-maintenance.log 2>&1
   ```
+  A segunda linha (semanal) manda o relatório de lacunas de runbook — ver "Lacunas:
+  problemas sem runbook" acima. As duas invocações são independentes: rodar as duas no
+  mesmo dia não duplica lembrete de vencimento (`--remind-days` já evita isso).
 
 ---
 
@@ -270,6 +296,22 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 ---
 
 ## Changelog
+
+### v2.12.0 (2026-12-04)
+
+**Lacunas de runbook — feedback loop do lado dos incidentes reais:**
+- Novas tabelas `zbx_faq_runbook_miss` (toda busca de runbook por tag de evento que não
+  achou artigo) e `zbx_faq_runbook_feedback` (👍/👎 por artigo+evento+usuário). Nova
+  action `zbx.faq.runbook.feedback`.
+- `FaqRunbook::doAction()` agora loga a lacuna (best-effort) e expõe os botões "Isso
+  ajudou a resolver?" em `zbx.faq.runbook.php` quando há artigos encontrados a partir
+  de um evento real.
+- Nova aba "🧩 Lacunas" em Administração — agrupa por tag, com atalho "+ Vincular" que
+  pré-preenche o form da aba Runbooks (via query string, lido em JS).
+- `scripts/faq_maintenance.php` ganha a flag `--gaps-report`: resumo semanal por e-mail
+  pros SuperAdmins com as combinações de tag mais buscadas sem runbook. Refatorado
+  `faqSendStaleMail()` → `faqSendMail()` (ícone/cor configuráveis), reaproveitado pelos
+  dois tipos de e-mail do script.
 
 ### v2.11.0 (2026-12-04)
 

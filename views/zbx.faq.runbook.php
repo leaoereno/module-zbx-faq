@@ -8,6 +8,8 @@ $articles = $data['articles'] ?? [];
 $pairs    = $data['pairs']    ?? [];
 $eventId  = (int)($data['eventid'] ?? 0);
 $isSA     = (bool)($data['is_sa']  ?? false);
+$feedback = $data['feedback']  ?? [];
+$csrf     = $data['csrf']      ?? [];
 ?>
 
 <div class="faq-wrap">
@@ -37,6 +39,18 @@ $isSA     = (bool)($data['is_sa']  ?? false);
         <?php if ($art['category_name']): ?>
         <div class="faq-card-meta"><?= htmlspecialchars($art['category_name']) ?></div>
         <?php endif; ?>
+        <?php if ($eventId > 0): ?>
+        <?php $fb = $feedback[(int)$art['articleid']] ?? ['helpful' => 0, 'unhelpful' => 0, 'my_vote' => null]; ?>
+        <div class="faq-card-actions" data-articleid="<?= (int)$art['articleid'] ?>">
+            <span style="font-size:12px;color:var(--faq-muted);margin-right:4px">Isso ajudou a resolver?</span>
+            <button type="button" class="faq-vote-btn<?= $fb['my_vote'] === 1 ? ' active' : '' ?>" data-helpful="1">
+                👍 <span class="faq-vote-count"><?= (int)$fb['helpful'] ?></span>
+            </button>
+            <button type="button" class="faq-vote-btn<?= $fb['my_vote'] === 0 ? ' active' : '' ?>" data-helpful="0">
+                👎 <span class="faq-vote-count"><?= (int)$fb['unhelpful'] ?></span>
+            </button>
+        </div>
+        <?php endif; ?>
     </div>
     <?php endforeach; ?>
 </div>
@@ -52,3 +66,32 @@ $isSA     = (bool)($data['is_sa']  ?? false);
 
 </div><!-- .faq-wrap -->
 <?php include __DIR__ . '/faq.common.css.php'; ?>
+
+<?php if ($eventId > 0 && $articles): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('.faq-vote-btn').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            var wrap = btn.closest('.faq-card-actions');
+            var articleId = wrap.getAttribute('data-articleid');
+            var helpful = btn.getAttribute('data-helpful');
+            btn.disabled = true;
+            fetch('zabbix.php?action=zbx.faq.runbook.feedback', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+                body: 'articleid=' + encodeURIComponent(articleId) + '&eventid=<?= $eventId ?>' +
+                      '&helpful=' + encodeURIComponent(helpful) +
+                      '&_csrf_token=' + encodeURIComponent('<?= $csrf['feedback'] ?? '' ?>')
+            }).then(function(r){ return r.json(); }).then(function(d){
+                btn.disabled = false;
+                if (!d.success) return;
+                wrap.querySelectorAll('.faq-vote-btn').forEach(function(b){ b.classList.remove('active'); });
+                btn.classList.add('active');
+                wrap.querySelectorAll('.faq-vote-btn')[0].querySelector('.faq-vote-count').textContent = d.helpful;
+                wrap.querySelectorAll('.faq-vote-btn')[1].querySelector('.faq-vote-count').textContent = d.unhelpful;
+            }).catch(function(e){ btn.disabled = false; });
+        });
+    });
+});
+</script>
+<?php endif; ?>
