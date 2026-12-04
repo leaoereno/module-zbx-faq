@@ -2,7 +2,7 @@
     "manifest_version": 2,
     "id": "zbx-faq",
     "name": "FAQ",
-    "version": "2.3.0",
+    "version": "2.3.1",
     "namespace": "ZbxFaq",
     "author": "Rafael M. A. Leão Ereno - MALE",
     "url": "https://www.linkedin.com/in/leaoereno/",

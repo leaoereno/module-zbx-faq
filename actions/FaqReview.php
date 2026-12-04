@@ -77,6 +77,9 @@ class FaqReview extends CController {
             'page'     => $page,
             'limit'    => $limit,
             'is_sa'    => $isSA,
+            'csrf'     => [
+                'review_save' => $this->csrfToken('zbx.faq.review.save'),
+            ],
         ]);
         $response->setTitle(_('FAQ — Publicação'));
         $this->setResponse($response);

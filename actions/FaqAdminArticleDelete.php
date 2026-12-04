@@ -8,9 +8,7 @@ class FaqAdminArticleDelete extends CController {
 
     use FaqPermission;
 
-    protected function init(): void {
-        $this->disableCsrfValidation();
-    }
+    // CSRF habilitado: token gerado para 'zbx.faq.admin.article.delete' em FaqAdmin::doAction().
 
     protected function checkInput(): bool {
         return $this->validateInput(['articleid' => 'required|int32']);

@@ -88,6 +88,11 @@ class FaqWriteEdit extends CController {
             'categories'  => $this->flatCategoryTree(),
             'is_sa'       => $isSA,
             'is_admin'    => $this->isAdminOrAbove(),
+            'csrf'        => [
+                'write_save'   => $this->csrfToken('zbx.faq.write.save'),
+                'media_upload' => $this->csrfToken('zbx.faq.media.upload'),
+                'media_delete' => $this->csrfToken('zbx.faq.media.delete'),
+            ],
         ]);
         $response->setTitle(_('FAQ — Editor'));
         $this->setResponse($response);

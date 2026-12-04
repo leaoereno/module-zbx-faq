@@ -8,9 +8,7 @@ class FaqReviewSave extends CController {
 
     use FaqPermission;
 
-    protected function init(): void {
-        $this->disableCsrfValidation();
-    }
+    // CSRF habilitado: token gerado para 'zbx.faq.review.save' em FaqReview/FaqReviewEdit/FaqAdmin.
 
     protected function checkInput(): bool {
         return $this->validateInput([
@@ -147,6 +145,8 @@ class FaqReviewSave extends CController {
                 );
                 $this->saveTagsAndGroups($articleId);
             }
+
+            $this->pruneOldRevisions($articleId);
 
         } catch (\Exception $e) {
             $ok = false;

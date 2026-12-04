@@ -13,6 +13,7 @@ $limit        = (int)($data['limit']   ?? 30);
 $mediaTypes   = $data['media_types']   ?? [];
 $faqMediatype = $data['faq_mediatype'] ?? null;
 $isSA         = (bool)($data['is_sa'] ?? false);
+$csrf         = $data['csrf'] ?? [];
 $totalPages   = $total > 0 ? ceil($total / $limit) : 1;
 
 $statusBadge = [
@@ -234,6 +235,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
 <!-- Dados para JS (categorias para edição) -->
 <script>
 var faqCatData = <?= json_encode(array_map(function($c){return ['categoryid'=>(int)$c['categoryid'],'name'=>$c['name'],'label'=>$c['label']];}, $flatCats)) ?>;
+var faqAdminCsrf = <?= json_encode($csrf) ?>;
 </script>
 
 </div><!-- .faq-wrap -->
@@ -258,7 +260,7 @@ function catDelete(id) {
     fetch('zabbix.php?action=zbx.faq.admin.category.delete', {
         method: 'POST',
         headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
-        body: 'categoryid=' + encodeURIComponent(id)
+        body: 'categoryid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.category_delete || '')
     }).then(function(r){ return r.json(); }).then(function(d){
         if (d.success) window.location.reload();
         else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
@@ -270,7 +272,7 @@ function articleDelete(id) {
     fetch('zabbix.php?action=zbx.faq.admin.article.delete', {
         method: 'POST',
         headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
-        body: 'articleid=' + encodeURIComponent(id)
+        body: 'articleid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.article_delete || '')
     }).then(function(r){ return r.json(); }).then(function(d){
         if (d.success) window.location.reload();
         else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
@@ -283,7 +285,8 @@ function articleArchive(id) {
     fetch('zabbix.php?action=zbx.faq.review.save', {
         method: 'POST',
         headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
-        body: 'articleid=' + encodeURIComponent(id) + '&submit_action=archive'
+        body: 'articleid=' + encodeURIComponent(id) + '&submit_action=archive' +
+              '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.review_save || '')
     }).then(function(r){ return r.json(); }).then(function(d){
         if (d.success) window.location.reload();
         else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
@@ -311,7 +314,8 @@ document.addEventListener('DOMContentLoaded', function(){
         var body = 'name=' + encodeURIComponent(name) +
                    '&description=' + encodeURIComponent(desc) +
                    '&parent_id=' + encodeURIComponent(parent || '') +
-                   '&sort_order=' + encodeURIComponent(sort);
+                   '&sort_order=' + encodeURIComponent(sort) +
+                   '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.category_save || '');
         if (_faqAdminCatId > 0) body += '&categoryid=' + _faqAdminCatId;
 
         var btn = this; btn.disabled = true; btn.textContent = 'Salvando...';
@@ -342,7 +346,7 @@ function faqDeleteTag(tagId, tagName, btn) {
     fetch('zabbix.php?action=zbx.faq.admin.tag.delete', {
         method: 'POST',
         headers: {'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},
-        body: 'tagid=' + tagId
+        body: 'tagid=' + tagId + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.tag_delete || '')
     })
     .then(function(r){ return r.json(); })
     .then(function(d){

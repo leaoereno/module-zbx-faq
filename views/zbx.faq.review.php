@@ -7,6 +7,7 @@ $total      = (int)($data['total'] ?? 0);
 $page       = (int)($data['page']  ?? 1);
 $limit      = (int)($data['limit'] ?? 20);
 $isSA       = (bool)($data['is_sa'] ?? false);
+$csrf       = $data['csrf'] ?? [];
 $totalPages = $total > 0 ? ceil($total / $limit) : 1;
 ?>
 
@@ -101,9 +102,11 @@ $totalPages = $total > 0 ? ceil($total / $limit) : 1;
 <script>
 (function(){
     var pendingRejectId = 0;
+    var csrfSave = <?= json_encode($csrf['review_save'] ?? '') ?>;
 
     window.reviewAction = function(articleId, action, comment) {
-        var body = 'articleid='+encodeURIComponent(articleId)+'&submit_action='+encodeURIComponent(action);
+        var body = 'articleid='+encodeURIComponent(articleId)+'&submit_action='+encodeURIComponent(action)+
+                   '&_csrf_token='+encodeURIComponent(csrfSave);
         if (comment) body += '&review_comment='+encodeURIComponent(comment);
 
         fetch('zabbix.php?action=zbx.faq.review.save',{

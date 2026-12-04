@@ -146,6 +146,28 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 
 ## Changelog
 
+### v2.3.1 (2026-12-04)
+
+**Segurança — CSRF real (não só `X-Requested-With`):**
+- Todas as actions que alteram estado (`write.save`, `review.save`, `admin.category.save`,
+  `admin.category.delete`, `admin.article.delete`, `admin.tag.delete`, `media.upload`,
+  `media.delete`) deixaram de chamar `disableCsrfValidation()` — a validação nativa do
+  Zabbix (`CCsrfTokenHelper`, campo `_csrf_token`) agora está ativa de verdade nelas.
+- As actions de leitura/GET (`articles`, `write`, `write.edit`, `view`, `review`,
+  `review.edit`, `admin`, `media.serve`) continuam com `disableCsrfValidation()` — é o
+  padrão correto do próprio core do Zabbix para ações sem efeito colateral (GET nunca
+  carrega token, então mantê-lo habilitado ali derrubaria toda navegação).
+- Cada controller GET que renderiza um formulário/botão agora gera o token da action de
+  destino (`$this->csrfToken('zbx.faq.write.save')` etc., via novo helper em
+  `FaqPermission`) e injeta no `$data['csrf']`; as views passam esse valor para o `fetch()`
+  correspondente como campo `_csrf_token` no body (ou no `FormData`, no caso do upload).
+  Confirmado contra o código-fonte real do Zabbix 7.0 (`CCsrfTokenHelper::get/check`,
+  `CController::checkCsrfToken`), não por suposição.
+
+**Performance/manutenção:**
+- `zbx_faq_revision` agora é podada a cada save (`pruneOldRevisions`): mantém só as 30
+  revisões mais recentes por artigo, evitando crescimento ilimitado da tabela.
+
 ### v2.3.0 (2026-12-04)
 
 **Funcionalidade que faltava:**

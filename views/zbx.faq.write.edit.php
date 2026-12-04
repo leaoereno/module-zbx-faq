@@ -9,6 +9,7 @@ $media       = $data['media']        ?? [];
 $availGroups = $data['avail_groups'] ?? [];
 $allTags     = $data['all_tags']     ?? [];
 $categories  = $data['categories']   ?? [];
+$csrf        = $data['csrf']         ?? [];
 $isSA        = (bool)($data['is_sa']    ?? false);
 $isAdmin     = (bool)($data['is_admin'] ?? false);
 
@@ -178,6 +179,11 @@ $rejComment = $isEdit && $status === 4 && !empty($article['review_comment'])
 (function(){
     var articleId = <?= $articleId ?>;
     var allTags   = <?= json_encode($allTags) ?>;
+    var csrfSave  = <?= json_encode($csrf['write_save'] ?? '') ?>;
+    window.faqMediaCsrf = {
+        upload: <?= json_encode($csrf['media_upload'] ?? '') ?>,
+        delete: <?= json_encode($csrf['media_delete'] ?? '') ?>
+    };
 
     // Formato
     document.querySelectorAll('.faq-radio').forEach(function(lbl){
@@ -229,6 +235,7 @@ $rejComment = $isEdit && $status === 4 && !empty($article['review_comment'])
                 + '&content_type=' + encodeURIComponent(ct)
                 + '&categoryid='   + encodeURIComponent(catId)
                 + '&submit_action=save'
+                + '&_csrf_token='  + encodeURIComponent(csrfSave)
         })
         .then(function(r){ return r.json(); })
         .then(function(d){
@@ -265,7 +272,8 @@ $rejComment = $isEdit && $status === 4 && !empty($article['review_comment'])
                  + '&content='       + encodeURIComponent(content)
                  + '&content_type='  + encodeURIComponent(ct)
                  + '&categoryid='    + encodeURIComponent(catId)
-                 + '&submit_action=' + encodeURIComponent(submitAction);
+                 + '&submit_action=' + encodeURIComponent(submitAction)
+                 + '&_csrf_token='   + encodeURIComponent(csrfSave);
 
         if (tags) tags.split(',').forEach(function(t){ if (t.trim()) body += '&tags[]=' + encodeURIComponent(t.trim()); });
         groups.forEach(function(g){ body += '&groups[]=' + encodeURIComponent(g); });

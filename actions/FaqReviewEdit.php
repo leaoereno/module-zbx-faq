@@ -85,6 +85,11 @@ class FaqReviewEdit extends CController {
             'all_tags'   => $allTags,
             'categories' => $this->flatCategoryTree(),
             'is_sa'      => $this->isSuperAdmin(),
+            'csrf'       => [
+                'review_save'  => $this->csrfToken('zbx.faq.review.save'),
+                'media_upload' => $this->csrfToken('zbx.faq.media.upload'),
+                'media_delete' => $this->csrfToken('zbx.faq.media.delete'),
+            ],
         ]);
         $response->setTitle(_('FAQ — Revisão'));
         $this->setResponse($response);

@@ -12,9 +12,9 @@ class FaqWriteSave extends CController {
 
     use FaqPermission;
 
-    protected function init(): void {
-        $this->disableCsrfValidation();
-    }
+    // CSRF habilitado (não chama disableCsrfValidation): esta action só pode ser
+    // atingida via fetch() a partir de uma página renderizada na mesma sessão, que
+    // embute o token gerado para 'zbx.faq.write.save' (ver FaqWriteEdit::doAction).
 
     protected function checkInput(): bool {
         return $this->validateInput([
@@ -95,6 +95,7 @@ class FaqWriteSave extends CController {
             }
 
             $this->saveTagsAndGroups($articleId);
+            $this->pruneOldRevisions($articleId);
 
         } catch (\Exception $e) {
             $ok = false;

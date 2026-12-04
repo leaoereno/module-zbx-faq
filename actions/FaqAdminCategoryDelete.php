@@ -8,9 +8,7 @@ class FaqAdminCategoryDelete extends CController {
 
     use FaqPermission;
 
-    protected function init(): void {
-        $this->disableCsrfValidation();
-    }
+    // CSRF habilitado: token gerado para 'zbx.faq.admin.category.delete' em FaqAdmin::doAction().
 
     protected function checkInput(): bool {
         return $this->validateInput(['categoryid' => 'required|int32']);

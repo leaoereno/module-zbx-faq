@@ -103,6 +103,13 @@ class FaqAdmin extends CController {
             'faq_mediatype' => $faqMt ?: null,
             'tags'          => $tags,
             'is_sa'         => $isSA,
+            'csrf'          => [
+                'category_save'   => $this->csrfToken('zbx.faq.admin.category.save'),
+                'category_delete' => $this->csrfToken('zbx.faq.admin.category.delete'),
+                'article_delete'  => $this->csrfToken('zbx.faq.admin.article.delete'),
+                'tag_delete'      => $this->csrfToken('zbx.faq.admin.tag.delete'),
+                'review_save'     => $this->csrfToken('zbx.faq.review.save'),
+            ],
         ]);
         $response->setTitle(_('FAQ — Administração'));
         $this->setResponse($response);

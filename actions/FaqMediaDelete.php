@@ -8,9 +8,7 @@ class FaqMediaDelete extends CController {
 
     use FaqPermission;
 
-    protected function init(): void {
-        $this->disableCsrfValidation();
-    }
+    // CSRF habilitado: token gerado para 'zbx.faq.media.delete' em FaqWriteEdit/FaqReviewEdit.
 
     protected function checkInput(): bool {
         return $this->validateInput(['mediaid' => 'required|int32']);

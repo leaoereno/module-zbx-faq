@@ -145,6 +145,7 @@ window.faqInitUploadAutoSave = function(areaId, inputId, listId, articleId, getI
                 var form = new FormData();
                 form.append('articleid', resolvedId);
                 form.append('media_file', file);
+                form.append('_csrf_token', (window.faqMediaCsrf && window.faqMediaCsrf.upload) || '');
                 fetch('zabbix.php?action=zbx.faq.media.upload', {method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}, body:form})
             .then(function(r){return r.json();})
             .then(function(d){
@@ -182,7 +183,8 @@ window.faqDeleteMedia = function(mediaId, btn) {
         return;
     }
     btn.disabled = true;
-    fetch('zabbix.php?action=zbx.faq.media.delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},'body':'mediaid='+mediaId})
+    var csrfDelete = (window.faqMediaCsrf && window.faqMediaCsrf.delete) || '';
+    fetch('zabbix.php?action=zbx.faq.media.delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},'body':'mediaid='+mediaId+'&_csrf_token='+encodeURIComponent(csrfDelete)})
     .then(function(r){return r.json();})
     .then(function(d){ if(d.success) document.getElementById('faq-media-'+mediaId).remove(); else{ btn.disabled=false; if(window.showMsg) showMsg('Erro ao remover arquivo.',false); else console.error('Delete erro:',d); } });
 };

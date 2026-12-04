@@ -8,6 +8,16 @@ trait FaqPermission {
         return (int)\CWebUser::$data['userid'];
     }
 
+    /**
+     * Token CSRF para uma action específica, para views que fazem fetch() manual em vez de
+     * <form> nativo do Zabbix (que embutiria o campo automaticamente). O valor é determinístico
+     * a partir do secret da sessão + nome da action (CCsrfTokenHelper::get), então pode ser
+     * gerado em qualquer página desde que o usuário já esteja autenticado.
+     */
+    protected function csrfToken(string $action): string {
+        return \CCsrfTokenHelper::get($action);
+    }
+
     protected function getCurrentUserType(): int {
         // getUserType() já resolve isso a partir da sessão, sem query — não reimplementar via SQL.
         return $this->getUserType();
@@ -336,6 +346,30 @@ trait FaqPermission {
             $map[(int)$row['articleid']][] = $row['name'];
         }
         return $map;
+    }
+
+    /**
+     * zbx_faq_revision guarda o conteúdo completo do artigo em cada edição/transição de
+     * status, sem limite — em artigos com muitas edições isso cresce sem parar. Mantém só
+     * as $keep revisões mais recentes de um artigo, chamado depois de cada INSERT novo.
+     */
+    protected function pruneOldRevisions(int $articleId, int $keep = 30): void {
+        $toKeep = [];
+        $res = DBselect(
+            'SELECT revisionid FROM zbx_faq_revision WHERE articleid=' . $articleId .
+            ' ORDER BY changed_at DESC, revisionid DESC',
+            $keep
+        );
+        while ($row = DBfetch($res)) {
+            $toKeep[] = (int)$row['revisionid'];
+        }
+        if (count($toKeep) < $keep) {
+            return; // ainda não atingiu o limite, nada a podar
+        }
+        DBexecute(
+            'DELETE FROM zbx_faq_revision WHERE articleid=' . $articleId .
+            ' AND revisionid NOT IN (' . implode(',', $toKeep) . ')'
+        );
     }
 
     protected function statusLabel(int $status): string {

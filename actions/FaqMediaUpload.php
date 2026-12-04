@@ -20,9 +20,8 @@ class FaqMediaUpload extends CController {
     ];
     private const MAX_MB = 10;
 
-    protected function init(): void {
-        $this->disableCsrfValidation();
-    }
+    // CSRF habilitado: token gerado para 'zbx.faq.media.upload' em FaqWriteEdit/FaqReviewEdit.
+    // O campo _csrf_token viaja junto no FormData multipart, como qualquer outro campo de texto.
 
     protected function checkInput(): bool {
         return $this->validateInput(['articleid' => 'required|int32']);

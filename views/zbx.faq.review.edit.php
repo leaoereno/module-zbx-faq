@@ -11,6 +11,7 @@ $allGroups  = $data['all_groups'] ?? [];
 $allTags    = $data['all_tags']   ?? [];
 $categories = $data['categories'] ?? [];
 $isSA       = (bool)($data['is_sa'] ?? false);
+$csrf       = $data['csrf'] ?? [];
 
 $articleId   = (int)$article['articleid'];
 $title       = htmlspecialchars($article['title'], ENT_QUOTES);
@@ -186,6 +187,11 @@ $statusLabels = [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=
 (function(){
     var articleId = <?= $articleId ?>;
     var allTags   = <?= json_encode($allTags) ?>;
+    var csrfSave  = <?= json_encode($csrf['review_save'] ?? '') ?>;
+    window.faqMediaCsrf = {
+        upload: <?= json_encode($csrf['media_upload'] ?? '') ?>,
+        delete: <?= json_encode($csrf['media_delete'] ?? '') ?>
+    };
 
     document.querySelectorAll('.faq-radio').forEach(function(lbl){
         lbl.querySelector('input').addEventListener('change',function(){
@@ -227,7 +233,8 @@ $statusLabels = [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=
                    '&title='+encodeURIComponent(title)+
                    '&content='+encodeURIComponent(content)+
                    '&content_type='+encodeURIComponent(ct)+
-                   '&categoryid='+encodeURIComponent(catId);
+                   '&categoryid='+encodeURIComponent(catId)+
+                   '&_csrf_token='+encodeURIComponent(csrfSave);
         if (tags) tags.split(',').forEach(function(t){ if(t.trim()) body+='&tags[]='+encodeURIComponent(t.trim()); });
         groups.forEach(function(g){ body+='&groups[]='+encodeURIComponent(g); });
         return body;
