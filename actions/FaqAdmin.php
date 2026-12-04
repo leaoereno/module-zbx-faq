@@ -14,7 +14,7 @@ class FaqAdmin extends CController {
 
     protected function checkInput(): bool {
         return $this->validateInput([
-            'tab'  => 'in categories,articles,tags,notifications',
+            'tab'  => 'in categories,articles,tags,notifications,runbooks',
             'page' => 'ge 1',
         ]);
     }
@@ -91,25 +91,45 @@ class FaqAdmin extends CController {
             "SELECT mediatypeid, name FROM media_type WHERE name='FAQ Notifications' AND status=0"
         ));
 
+        // Runbooks: vínculos artigo ↔ tag de trigger do Zabbix, e lista de artigos
+        // publicados pro seletor do formulário de novo vínculo.
+        $runbookLinksRes = DBselect(
+            'SELECT rt.runbook_tagid, rt.articleid, rt.tag_name, rt.tag_value, a.title' .
+            ' FROM zbx_faq_runbook_tag rt JOIN zbx_faq_article a ON a.articleid=rt.articleid' .
+            ' ORDER BY a.title, rt.tag_name'
+        );
+        $runbookLinks = [];
+        while ($rl = DBfetch($runbookLinksRes)) { $runbookLinks[] = $rl; }
+
+        $publishedArticlesRes = DBselect(
+            'SELECT articleid, title FROM zbx_faq_article WHERE status=2 ORDER BY title'
+        );
+        $publishedArticles = [];
+        while ($pa = DBfetch($publishedArticlesRes)) { $publishedArticles[] = $pa; }
+
         $response = new CControllerResponseData([
-            'tab'           => $tab,
-            'categories'    => $categories,
-            'flat_cats'     => $this->flatCategoryTree(),
-            'articles'      => $articles,
-            'total'         => $total,
-            'page'          => $page,
-            'limit'         => $limit,
-            'media_types'   => $mediaTypes,
-            'faq_mediatype' => $faqMt ?: null,
-            'tags'          => $tags,
-            'is_sa'         => $isSA,
-            'csrf'          => [
+            'tab'                 => $tab,
+            'categories'          => $categories,
+            'flat_cats'           => $this->flatCategoryTree(),
+            'articles'            => $articles,
+            'total'               => $total,
+            'page'                => $page,
+            'limit'               => $limit,
+            'media_types'         => $mediaTypes,
+            'faq_mediatype'       => $faqMt ?: null,
+            'tags'                => $tags,
+            'runbook_links'       => $runbookLinks,
+            'published_articles'  => $publishedArticles,
+            'is_sa'               => $isSA,
+            'csrf'                => [
                 'category_save'   => $this->csrfToken('zbx.faq.admin.category.save'),
                 'category_delete' => $this->csrfToken('zbx.faq.admin.category.delete'),
                 'article_delete'  => $this->csrfToken('zbx.faq.admin.article.delete'),
                 'tag_delete'      => $this->csrfToken('zbx.faq.admin.tag.delete'),
                 'review_save'     => $this->csrfToken('zbx.faq.review.save'),
                 'article_import'  => $this->csrfToken('zbx.faq.admin.article.import'),
+                'runbook_save'    => $this->csrfToken('zbx.faq.admin.runbook.save'),
+                'runbook_delete'  => $this->csrfToken('zbx.faq.admin.runbook.delete'),
             ],
         ]);
         $response->setTitle(_('FAQ — Administração'));

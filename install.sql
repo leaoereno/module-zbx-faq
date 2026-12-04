@@ -105,3 +105,18 @@ ALTER TABLE zbx_faq_article ADD FULLTEXT INDEX IF NOT EXISTS ft_faq_art_search (
 
 -- Migração v2.5.0: contador de visualizações, pra identificar os artigos mais acessados.
 ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS views_count INT UNSIGNED NOT NULL DEFAULT 0 AFTER review_comment;
+
+-- Migração v2.7.0: runbooks — vincula artigos a tags de trigger do Zabbix (event_tag),
+-- pra surgir como "runbook relacionado" a partir do menu de evento em Monitoring → Problems.
+-- tag_value NULL = casa com qualquer valor dessa tag.
+CREATE TABLE IF NOT EXISTS zbx_faq_runbook_tag (
+    runbook_tagid BIGINT UNSIGNED NOT NULL,
+    articleid     BIGINT UNSIGNED NOT NULL,
+    tag_name      VARCHAR(255)    NOT NULL,
+    tag_value     VARCHAR(255)    NULL DEFAULT NULL,
+    created_by    BIGINT UNSIGNED NOT NULL,
+    created_at    INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (runbook_tagid),
+    KEY idx_faq_runbook_article (articleid),
+    KEY idx_faq_runbook_tag (tag_name, tag_value)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

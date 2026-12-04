@@ -17,6 +17,7 @@ Desenvolvido por [Rafael M. A. Leão Ereno](https://github.com/leaoereno)
 - **Notificações HTML por e-mail** via SMTP relay com ícones e cores por evento
 - **Hierarquia de categorias** com subcategorias
 - Integração nativa com **roles e grupos** do Zabbix 7.0
+- **Runbooks vinculados**: artigos associados a tags de trigger aparecem no menu de evento de Monitoring → Problems
 
 ---
 
@@ -122,6 +123,44 @@ Configure o remetente em `actions/FaqPermission.php` (busca por `rafaelereno@gma
 
 ---
 
+## Runbooks vinculados (tags de trigger → artigos)
+
+Artigos publicados podem ser vinculados a uma tag de trigger do Zabbix (nome, ou
+nome+valor) em **Administração → Runbooks** (SuperAdmin). Quando um analista do NOC abre
+o menu de um evento em **Monitoring → Problems** e aciona o script configurado abaixo, o
+FAQ mostra os artigos vinculados às tags daquele evento — o runbook aparece direto a
+partir do alerta, sem precisar procurar na FAQ.
+
+### Registrar o script no Zabbix (passo manual, uma vez por instalação)
+
+O módulo **não** cria esse script automaticamente — a tabela `scripts` do Zabbix varia de
+colunas entre versões/patches, e um `INSERT` errado nela quebra o menu de evento de forma
+silenciosa. Cadastre manualmente:
+
+**Administração → Scripts → Create script**
+| Campo | Valor |
+|---|---|
+| Name | `FAQ: Ver Runbooks` |
+| Scope | *Manual event action* |
+| Menu path | `FAQ/` (opcional, só organiza o menu) |
+| Type | *URL* |
+| URL | `zabbix.php?action=zbx.faq.runbook&eventid={EVENT.ID}` |
+| Open in new window | Sim |
+
+Depois disso, o script aparece no menu de contexto (clique no horário/descrição) de
+qualquer evento em Monitoring → Problems.
+
+### Como funciona o casamento de tags
+
+O vínculo é feito contra as tags do **evento** (`event_tag`, não as tags herdadas de item,
+que não entram nesse matching). Um vínculo com **Valor** em branco casa com a tag
+independente do valor (`service` casa com `service=api`, `service=db`, etc.); um vínculo
+com valor preenchido só casa com aquele valor exato. Só artigos **publicados** e visíveis
+pro grupo do usuário aparecem como resultado — a mesma regra de visibilidade da listagem
+normal de artigos.
+
+---
+
 ## Notas Técnicas
 
 ### `submit_action` vs `action`
@@ -145,6 +184,31 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 ---
 
 ## Changelog
+
+### v2.7.0 (2026-12-04)
+
+**Runbooks vinculados a tags de trigger:**
+- Nova tabela `zbx_faq_runbook_tag` (artigo ↔ tag_name/tag_value), nova aba
+  "Runbooks" em Administração (SuperAdmin-only) pra gerenciar os vínculos, e nova
+  action pública `zbx.faq.runbook` que lista os artigos publicados vinculados às tags
+  de um evento (`event_tag`) ou a um par tag/valor explícito — ver seção "Runbooks
+  vinculados" acima pro passo manual de registrar o script no Zabbix.
+- `ensureSchema()` (instalação automática ao habilitar o módulo) refatorado de um
+  marker único pra uma migração nomeada por versão (`.schema_v1_base`,
+  `.schema_v2_runbooks`, ...) — corrige um upgrade que não rodava: antes, num
+  servidor onde o schema já tinha sido instalado, nenhum statement novo (como o
+  `role_rule` das 3 actions desta versão) seria aplicado automaticamente num `git
+  pull`, só via `role_rule.sql` manual.
+
+**Correções de revisão (UX, permissões e fluxo editorial):**
+- Confirmação em dois cliques (`faqConfirmClick`, extraído de `faqDeleteMedia`) nos
+  botões de excluir categoria/artigo e arquivar na Administração, que antes
+  disparavam a ação destrutiva com um clique só.
+- Override `!important` em `select.faq-select` contra a maior especificidade do CSS
+  global do Zabbix (altura/padding quebrados sem isso).
+- `FaqReviewSave`: `archive` agora exige Super Admin de fato (antes só a UI escondia
+  o botão de um Admin comum), e `publish`/`reject`/`archive` validam o status atual
+  do artigo antes de aplicar a transição.
 
 ### v2.6.0 (2026-12-04)
 

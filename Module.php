@@ -46,18 +46,28 @@ class Module extends CModule {
 
     /**
      * Zabbix não tem onEnable()/onDisable() — init() roda a cada request
-     * enquanto o módulo estiver habilitado. Um marker file evita repetir a
-     * checagem no banco a cada página depois que o schema já existe.
+     * enquanto o módulo estiver habilitado. Cada migração tem seu próprio
+     * marker file, pra uma versão nova do módulo (upgrade via git pull num
+     * servidor onde a v1 já rodou) continuar instalando só o que falta —
+     * ver "Refatorar ensureSchema" no plano de implementação dos runbooks.
      */
     private function ensureSchema(): void {
-        $marker = __DIR__ . '/.schema_installed';
+        $this->runMigration('v1_base', 'zbx_faq_article', fn() => $this->migrationV1Base());
+        $this->runMigration('v2_runbooks', 'zbx_faq_runbook_tag', fn() => $this->migrationV2Runbooks());
+    }
+
+    private function runMigration(string $name, string $canaryTable, callable $statementsFn): void {
+        $marker = __DIR__ . '/.schema_' . $name;
 
         if (file_exists($marker)) {
             return;
         }
 
         try {
-            $exists = \DBfetch(\DBselect("SHOW TABLES LIKE 'zbx_faq_article'"));
+            // Se a tabela canário já existe, a migração inteira (DDL + role_rule) já
+            // rodou com sucesso em algum momento — possivelmente por outro frontend
+            // atrás do load balancer, que não compartilha filesystem com este nó.
+            $exists = \DBfetch(\DBselect('SHOW TABLES LIKE ' . \zbx_dbstr($canaryTable)));
 
             if ($exists) {
                 @touch($marker);
@@ -67,7 +77,7 @@ class Module extends CModule {
             \DBstart();
             $ok = true;
 
-            foreach ($this->schemaStatements() as $sql) {
+            foreach ($statementsFn() as $sql) {
                 $ok = $ok && (\DBexecute($sql) !== false);
             }
 
@@ -83,7 +93,7 @@ class Module extends CModule {
         }
     }
 
-    private function schemaStatements(): array {
+    private function migrationV1Base(): array {
         return [
             <<<'SQL'
 CREATE TABLE IF NOT EXISTS zbx_faq_category (
@@ -206,6 +216,41 @@ CROSS JOIN (
     SELECT 'zbx.faq.admin.tag.delete'      UNION ALL
     SELECT 'zbx.faq.revision.diff'         UNION ALL
     SELECT 'zbx.faq.admin.article.import'
+) a
+WHERE r.type IN (1, 2, 3)
+  AND NOT EXISTS (
+      SELECT 1 FROM role_rule rr2
+      WHERE rr2.roleid=r.roleid AND rr2.value_str=a.action_name AND rr2.type=2
+  )
+SQL,
+        ];
+    }
+
+    private function migrationV2Runbooks(): array {
+        return [
+            <<<'SQL'
+CREATE TABLE IF NOT EXISTS zbx_faq_runbook_tag (
+    runbook_tagid BIGINT UNSIGNED NOT NULL,
+    articleid     BIGINT UNSIGNED NOT NULL,
+    tag_name      VARCHAR(255)    NOT NULL,
+    tag_value     VARCHAR(255)    NULL DEFAULT NULL,
+    created_by    BIGINT UNSIGNED NOT NULL,
+    created_at    INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (runbook_tagid),
+    KEY idx_faq_runbook_article (articleid),
+    KEY idx_faq_runbook_tag (tag_name, tag_value)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+SQL,
+            <<<'SQL'
+INSERT INTO role_rule (role_ruleid, roleid, type, name, value_int, value_str, value_moduleid)
+SELECT
+    (SELECT COALESCE(MAX(role_ruleid), 0) FROM role_rule) + ROW_NUMBER() OVER (ORDER BY r.roleid, a.action_name),
+    r.roleid, 2, 'actions', 1, a.action_name, NULL
+FROM role r
+CROSS JOIN (
+    SELECT 'zbx.faq.runbook'            AS action_name UNION ALL
+    SELECT 'zbx.faq.admin.runbook.save' UNION ALL
+    SELECT 'zbx.faq.admin.runbook.delete'
 ) a
 WHERE r.type IN (1, 2, 3)
   AND NOT EXISTS (

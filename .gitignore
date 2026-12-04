@@ -1,4 +1,4 @@
 assets/media/*
 !assets/media/.gitkeep
 /tmp/faqm_*.eml
-.schema_installed
+.schema_v*

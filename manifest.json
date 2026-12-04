@@ -2,7 +2,7 @@
     "manifest_version": 2,
     "id": "zbx-faq",
     "name": "FAQ",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "namespace": "ZbxFaq",
     "author": "Rafael M. A. Leão Ereno - MALE",
     "url": "https://www.linkedin.com/in/leaoereno/",
@@ -97,6 +97,21 @@
             "class": "FaqAdminArticleImport",
             "view": "zbx.faq.admin.article.import",
             "layout": "layout.json"
+        },
+        "zbx.faq.runbook": {
+            "class": "FaqRunbook",
+            "view": "zbx.faq.runbook",
+            "layout": "layout.htmlpage"
+        },
+        "zbx.faq.admin.runbook.save": {
+            "class": "FaqAdminRunbookSave",
+            "layout": "layout.json",
+            "view": "zbx.faq.admin.runbook.save"
+        },
+        "zbx.faq.admin.runbook.delete": {
+            "class": "FaqAdminRunbookDelete",
+            "layout": "layout.json",
+            "view": "zbx.faq.admin.runbook.delete"
         }
     }
 }

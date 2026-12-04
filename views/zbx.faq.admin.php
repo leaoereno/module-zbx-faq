@@ -12,6 +12,8 @@ $page         = (int)($data['page']    ?? 1);
 $limit        = (int)($data['limit']   ?? 30);
 $mediaTypes   = $data['media_types']   ?? [];
 $faqMediatype = $data['faq_mediatype'] ?? null;
+$runbookLinks = $data['runbook_links'] ?? [];
+$pubArticles  = $data['published_articles'] ?? [];
 $isSA         = (bool)($data['is_sa'] ?? false);
 $csrf         = $data['csrf'] ?? [];
 $totalPages   = $total > 0 ? ceil($total / $limit) : 1;
@@ -53,6 +55,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
     <a href="?action=zbx.faq.admin&tab=categories" class="faq-tab<?= $tab==='categories'?' active':'' ?>">📁 Categorias</a>
     <a href="?action=zbx.faq.admin&tab=articles"   class="faq-tab<?= $tab==='articles'?' active':'' ?>">📄 Artigos</a>
     <a href="?action=zbx.faq.admin&tab=tags"          class="faq-tab<?= $tab==='tags'?' active':'' ?>">🏷️ Tags</a>
+    <a href="?action=zbx.faq.admin&tab=runbooks"      class="faq-tab<?= $tab==='runbooks'?' active':'' ?>">🔗 Runbooks</a>
     <a href="?action=zbx.faq.admin&tab=notifications" class="faq-tab<?= $tab==='notifications'?' active':'' ?>">🔔 Notificações</a>
 </div>
 
@@ -211,6 +214,59 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
     <?php endif; ?>
 </div>
 
+<!-- ===== TAB RUNBOOKS ===== -->
+<?php elseif ($tab === 'runbooks'): ?>
+<div class="faq-admin-section">
+    <p style="font-size:12px;color:var(--faq-muted);margin:0 0 16px">
+        Vincula um artigo publicado a uma tag de trigger do Zabbix (nome, ou nome+valor). Quando o
+        script <code>FAQ: Ver Runbooks</code> é acionado no menu de um evento (ver README), os artigos
+        vinculados às tags daquele evento aparecem como "runbook relacionado". Deixe o campo
+        <em>Valor</em> em branco pra casar com a tag independente do valor.
+    </p>
+
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:14px;background:var(--faq-bg-alt);border-radius:var(--faq-radius)">
+        <div class="faq-field" style="margin:0">
+            <label class="faq-label" for="rb-article">Artigo</label>
+            <select id="rb-article" class="faq-select" style="min-width:260px">
+                <option value="">— Selecione —</option>
+                <?php foreach ($pubArticles as $pa): ?>
+                <option value="<?= (int)$pa['articleid'] ?>"><?= htmlspecialchars($pa['title']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="faq-field" style="margin:0">
+            <label class="faq-label" for="rb-tag-name">Tag</label>
+            <input type="text" id="rb-tag-name" class="faq-input" placeholder="ex: service" style="width:160px">
+        </div>
+        <div class="faq-field" style="margin:0">
+            <label class="faq-label" for="rb-tag-value">Valor (opcional)</label>
+            <input type="text" id="rb-tag-value" class="faq-input" placeholder="ex: api" style="width:160px">
+        </div>
+        <button type="button" id="rb-save-btn" class="faq-btn faq-btn-primary">💾 Vincular</button>
+    </div>
+
+    <?php if ($runbookLinks): ?>
+    <table class="faq-table">
+        <thead><tr><th>Artigo</th><th>Tag</th><th>Valor</th><th style="width:100px">Ação</th></tr></thead>
+        <tbody>
+        <?php foreach ($runbookLinks as $rl): ?>
+        <tr id="faq-rb-row-<?= (int)$rl['runbook_tagid'] ?>">
+            <td><a href="?action=zbx.faq.view&articleid=<?= (int)$rl['articleid'] ?>"><?= htmlspecialchars($rl['title']) ?></a></td>
+            <td><code><?= htmlspecialchars($rl['tag_name']) ?></code></td>
+            <td><?= $rl['tag_value'] !== null ? '<code>' . htmlspecialchars($rl['tag_value']) . '</code>' : '<em style="color:var(--faq-muted)">qualquer</em>' ?></td>
+            <td>
+                <button type="button" class="faq-btn faq-btn-sm faq-btn-danger"
+                        onclick="faqDeleteRunbookLink(<?= (int)$rl['runbook_tagid'] ?>, this)">Excluir</button>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php else: ?>
+    <p class="faq-empty">Nenhum vínculo cadastrado ainda.</p>
+    <?php endif; ?>
+</div>
+
 <?php elseif ($tab === 'notifications'): ?>
 <div style="max-width:560px">
     <div class="faq-sb-section">
@@ -321,6 +377,19 @@ function articleArchive(id, btn) {
     });
 }
 
+function faqDeleteRunbookLink(linkId, btn) {
+    faqConfirmClick(btn, function(){
+        fetch('zabbix.php?action=zbx.faq.admin.runbook.delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+            body: 'runbook_tagid=' + linkId + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.runbook_delete || '')
+        }).then(function(r){ return r.json(); }).then(function(d){
+            if (d.success) { var row = document.getElementById('faq-rb-row-' + linkId); if (row) row.remove(); }
+            else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
+        }).catch(function(){ faqAdminMsg('Erro de comunicação.', false); });
+    });
+}
+
 function faqAdminMsg(text, ok) {
     var div = document.getElementById('faq-messages');
     if (!div) return;
@@ -366,6 +435,29 @@ document.addEventListener('DOMContentLoaded', function(){
         document.getElementById('cat-sort').value = 0;
         document.getElementById('cat-form-title').textContent = 'Nova Categoria';
         this.style.display = 'none';
+    });
+
+    var rbSaveBtn = document.getElementById('rb-save-btn');
+    if (rbSaveBtn) rbSaveBtn.addEventListener('click', function(){
+        var articleId = document.getElementById('rb-article').value;
+        var tagName   = document.getElementById('rb-tag-name').value.trim();
+        var tagValue  = document.getElementById('rb-tag-value').value.trim();
+        if (!articleId) { faqAdminMsg('Selecione um artigo.', false); return; }
+        if (!tagName)   { faqAdminMsg('Informe o nome da tag.', false); return; }
+
+        var btn = this; btn.disabled = true; btn.textContent = 'Salvando...';
+        fetch('zabbix.php?action=zbx.faq.admin.runbook.save', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+            body: 'articleid=' + encodeURIComponent(articleId) +
+                  '&tag_name=' + encodeURIComponent(tagName) +
+                  '&tag_value=' + encodeURIComponent(tagValue) +
+                  '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.runbook_save || '')
+        }).then(function(r){ return r.json(); }).then(function(d){
+            btn.disabled = false; btn.textContent = '💾 Vincular';
+            if (d.success) window.location.reload();
+            else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
+        }).catch(function(e){ btn.disabled = false; btn.textContent = '💾 Vincular'; faqAdminMsg('Erro de comunicação.', false); });
     });
 });
 
