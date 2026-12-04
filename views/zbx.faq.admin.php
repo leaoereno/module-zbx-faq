@@ -14,6 +14,7 @@ $mediaTypes   = $data['media_types']   ?? [];
 $faqMediatype = $data['faq_mediatype'] ?? null;
 $runbookLinks = $data['runbook_links'] ?? [];
 $pubArticles  = $data['published_articles'] ?? [];
+$lastExportAt = $data['last_export_at'] ?? null;
 $isSA         = (bool)($data['is_sa'] ?? false);
 $csrf         = $data['csrf'] ?? [];
 $totalPages   = $total > 0 ? ceil($total / $limit) : 1;
@@ -152,12 +153,18 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
             <td><a href="?action=zbx.faq.view&articleid=<?= (int)$art['articleid'] ?>" class="faq-card-title" style="font-size:13px"><?= htmlspecialchars($art['title']) ?></a></td>
             <td><?= htmlspecialchars($art['category_name']??'—') ?></td>
             <td><?= htmlspecialchars($art['author_name'].' '.$art['author_surname']) ?></td>
-            <td><span class="faq-badge <?= $badge[1] ?>"><?= $badge[0] ?></span></td>
+            <td>
+                <span class="faq-badge <?= $badge[1] ?>"><?= $badge[0] ?></span>
+                <?php if (!empty($art['is_stale'])): ?>
+                <span class="faq-badge faq-badge-review" title="Sem confirmação de revisão há mais de 180 dias">Desatualizado</span>
+                <?php endif; ?>
+            </td>
             <td style="text-align:center"><?= (int)($art['views_count'] ?? 0) ?></td>
             <td><?= date('d/m/Y H:i', (int)$art['updated_at']) ?></td>
             <td>
                 <div class="faq-card-actions" style="border:none;padding:0;margin:0">
                     <?php if ($st === 2): ?>
+                    <button type="button" class="faq-btn faq-btn-sm faq-btn-outline" onclick="articleMarkReviewed(<?= (int)$art['articleid'] ?>, this)">✓ Revisado</button>
                     <button type="button" class="faq-btn faq-btn-sm faq-btn-warning" onclick="articleArchive(<?= (int)$art['articleid'] ?>, this)">Arquivar</button>
                     <?php endif; ?>
                     <button type="button" class="faq-btn faq-btn-sm faq-btn-danger" onclick="articleDelete(<?= (int)$art['articleid'] ?>, this)">Excluir</button>
@@ -309,6 +316,24 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
             ✏️ Artigo editado pelo revisor → notifica <em>autor</em>
         </div>
     </div>
+
+    <div class="faq-sb-section" style="margin-top:16px">
+        <div class="faq-sb-title">🗂️ Mirror Offline (Resiliência)</div>
+        <p style="font-size:13px;color:var(--color-text-secondary,#666);margin-bottom:12px">
+            Gera uma cópia estática (HTML puro, sem dependência do Zabbix) dos artigos publicados —
+            pra continuar legível mesmo se o frontend estiver fora do ar. Rode também via cron
+            (<code>scripts/faq_export.php</code>, ver README) pra manter atualizado sem depender de
+            alguém clicar aqui.
+        </p>
+        <?php if ($lastExportAt): ?>
+        <div class="faq-msg faq-msg-ok">
+            ✅ Última exportação: <strong><?= date('d/m/Y H:i', (int)$lastExportAt) ?></strong>
+        </div>
+        <?php else: ?>
+        <div class="faq-msg faq-msg-err">⚠️ Nenhuma exportação feita ainda.</div>
+        <?php endif; ?>
+        <button type="button" id="faq-export-btn" class="faq-btn faq-btn-primary faq-btn-sm" style="margin-top:8px">📤 Exportar agora</button>
+    </div>
 </div>
 <?php endif; ?>
 
@@ -360,6 +385,18 @@ function articleDelete(id, btn) {
             else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
         }).catch(function(e){ faqAdminMsg('Erro de comunicação.', false); });
     });
+}
+
+function articleMarkReviewed(id, btn) {
+    btn.disabled = true;
+    fetch('zabbix.php?action=zbx.faq.admin.article.markreviewed', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+        body: 'articleid=' + encodeURIComponent(id) + '&_csrf_token=' + encodeURIComponent(faqAdminCsrf.mark_reviewed || '')
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.success) window.location.reload();
+        else { btn.disabled = false; faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false); }
+    }).catch(function(e){ btn.disabled = false; faqAdminMsg('Erro de comunicação.', false); });
 }
 
 function articleArchive(id, btn) {
@@ -458,6 +495,20 @@ document.addEventListener('DOMContentLoaded', function(){
             if (d.success) window.location.reload();
             else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
         }).catch(function(e){ btn.disabled = false; btn.textContent = '💾 Vincular'; faqAdminMsg('Erro de comunicação.', false); });
+    });
+
+    var exportBtn = document.getElementById('faq-export-btn');
+    if (exportBtn) exportBtn.addEventListener('click', function(){
+        var btn = this; btn.disabled = true; btn.textContent = 'Exportando...';
+        fetch('zabbix.php?action=zbx.faq.admin.export', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+            body: '_csrf_token=' + encodeURIComponent(faqAdminCsrf.export || '')
+        }).then(function(r){ return r.json(); }).then(function(d){
+            btn.disabled = false; btn.textContent = '📤 Exportar agora';
+            if (d.success) { faqAdminMsg(d.count + ' artigo(s) exportado(s).', true); setTimeout(function(){ window.location.reload(); }, 1500); }
+            else faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
+        }).catch(function(e){ btn.disabled = false; btn.textContent = '📤 Exportar agora'; faqAdminMsg('Erro de comunicação.', false); });
     });
 });
 

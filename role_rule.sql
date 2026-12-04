@@ -28,7 +28,9 @@ CROSS JOIN (
     SELECT 'zbx.faq.admin.article.import'  UNION ALL
     SELECT 'zbx.faq.runbook'               UNION ALL
     SELECT 'zbx.faq.admin.runbook.save'    UNION ALL
-    SELECT 'zbx.faq.admin.runbook.delete'
+    SELECT 'zbx.faq.admin.runbook.delete'  UNION ALL
+    SELECT 'zbx.faq.admin.export'          UNION ALL
+    SELECT 'zbx.faq.admin.article.markreviewed'
 ) a
 WHERE r.type IN (1, 2, 3)
   AND NOT EXISTS (

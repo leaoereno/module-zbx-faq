@@ -18,6 +18,8 @@ Desenvolvido por [Rafael M. A. Leão Ereno](https://github.com/leaoereno)
 - **Hierarquia de categorias** com subcategorias
 - Integração nativa com **roles e grupos** do Zabbix 7.0
 - **Runbooks vinculados**: artigos associados a tags de trigger aparecem no menu de evento de Monitoring → Problems
+- **Mirror offline**: export estático (HTML puro) dos artigos publicados, pra resiliência se o frontend cair
+- **Vencimento de artigos**: badge de "desatualizado" + lembrete por e-mail pra artigos publicados sem revisão confirmada há 180 dias
 
 ---
 
@@ -110,6 +112,20 @@ Configure o remetente em `actions/FaqPermission.php` (busca por `rafaelereno@gma
 
 **Administração → Geral → Módulos** → Verificar atualizações → Ativar **FAQ**.
 
+### 6. Cron do mirror offline (opcional, recomendado)
+
+```bash
+chown apache:apache /usr/share/zabbix/modules/module-zbx-faq/assets/offline-mirror
+
+# crontab do usuário que roda o PHP (ex.: apache) — ajuste o --output se quiser
+# gerar fora do servidor do Zabbix (ver seção "Mirror Offline" abaixo)
+0 6 * * * php /usr/share/zabbix/modules/module-zbx-faq/scripts/faq_export.php \
+    >> /var/log/faq-export.log 2>&1
+```
+
+Sem o cron, o export só roda quando alguém clica em "Exportar agora" em
+Administração → Notificações.
+
 ---
 
 ## Notificações por E-mail
@@ -161,6 +177,55 @@ normal de artigos.
 
 ---
 
+## Mirror Offline (resiliência operacional)
+
+Se o frontend do Zabbix cair, o NOC perde acesso justo ao manual que explicaria como
+resolver. O módulo gera uma cópia estática (HTML puro, CSS e JS inline, sem nenhuma
+dependência do Zabbix) dos artigos publicados, pra ficar legível mesmo com o frontend
+fora do ar — desde que o mirror em si esteja acessível por outro caminho.
+
+- **Botão manual**: Administração → Notificações → "📤 Exportar agora" (SuperAdmin).
+- **Cron**: `scripts/faq_export.php`, standalone — conecta direto no MariaDB via
+  `mysqli`, lendo as credenciais do `zabbix.conf.php` do frontend, sem depender do
+  Zabbix estar de pé pra rodar. Ver passo 6 da instalação.
+  ```bash
+  php scripts/faq_export.php [--config=/etc/zabbix/web/zabbix.conf.php] [--output=/caminho]
+  ```
+- **Saída padrão**: `assets/offline-mirror/` dentro do próprio módulo — funciona de
+  fábrica, mas **não resolve** o cenário "servidor do Zabbix inteiro fora do ar". Pra
+  resiliência de verdade, aponte `--output` pra fora desse servidor, ou sincronize o
+  diretório gerado pra outro lugar depois do export (rsync pra outro host, outro
+  servidor web estático, um compartilhamento de rede) — isso é decisão de
+  infraestrutura, fora do que o script controla.
+- Markdown é renderizado no navegador por um JS mínimo embutido em cada página
+  exportada (cópia enxuta do `faqMd()` do módulo) — de propósito, pro mirror abrir e
+  funcionar sozinho, sem nenhum arquivo do módulo vivo por perto.
+
+---
+
+## Vencimento de artigos
+
+Artigo publicado não é revisado automaticamente — com o tempo, um runbook pode ficar
+desatualizado sem ninguém perceber. Em Administração → Artigos, Admin/SuperAdmin tem um
+botão **"✓ Revisado"** que confirma "ainda está correto", sem precisar editar o conteúdo
+(fica registrado no Histórico como "Revisão confirmada sem alterações"). Um artigo
+publicado sem essa confirmação (ou sem edição) há mais de **180 dias** ganha o badge
+**Desatualizado** na listagem.
+
+- **Lembrete por e-mail**: `scripts/faq_maintenance.php` (CLI standalone, mesmo padrão de
+  conexão do `faq_export.php`) varre os artigos vencidos e envia um lembrete ao autor —
+  no máximo uma vez a cada 30 dias por artigo, pra não spamar.
+  ```bash
+  php scripts/faq_maintenance.php [--stale-days=180] [--remind-days=30]
+  ```
+  Cron sugerido:
+  ```bash
+  0 7 * * * php /usr/share/zabbix/modules/module-zbx-faq/scripts/faq_maintenance.php \
+      >> /var/log/faq-maintenance.log 2>&1
+  ```
+
+---
+
 ## Notas Técnicas
 
 ### `submit_action` vs `action`
@@ -184,6 +249,34 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 ---
 
 ## Changelog
+
+### v2.9.0 (2026-12-04)
+
+**Vencimento de artigos:**
+- Novas colunas `zbx_faq_article.reviewed_at`/`stale_notified_at`. Nova action
+  `zbx.faq.admin.article.markreviewed` (botão "✓ Revisado" em Administração → Artigos,
+  Admin/SA) que confirma a revisão sem editar o conteúdo — fica registrado no Histórico
+  como "Revisão confirmada sem alterações".
+- Badge "Desatualizado" na listagem de artigos quando um publicado passa 180 dias sem
+  `reviewed_at` (ou `published_at`, pra quem nunca confirmou).
+- Novo script CLI `scripts/faq_maintenance.php` — varre artigos vencidos e envia
+  lembrete por e-mail ao autor, no máximo uma vez a cada 30 dias por artigo. Lógica de
+  conexão com o banco extraída pra `includes/FaqCliDb.php`, compartilhada com
+  `faq_export.php`.
+
+### v2.8.0 (2026-12-04)
+
+**Mirror offline (resiliência operacional):**
+- Novo script CLI standalone `scripts/faq_export.php` — exporta os artigos publicados
+  pra HTML estático auto-contido, conectando direto no MariaDB via `mysqli` (lendo
+  `zabbix.conf.php`), sem depender do bootstrap do Zabbix nem do frontend estar de pé.
+- Lógica de renderização extraída pra `includes/FaqExportRenderer.php` (sem namespace,
+  sem tocar em `DBselect`/`DBfetch`/`CController`) — reaproveitada tanto pelo script CLI
+  quanto pela nova action `zbx.faq.admin.export` (botão "Exportar agora" em
+  Administração → Notificações, SuperAdmin-only).
+- Markdown renderizado no navegador por uma cópia enxuta do `faqMd()` do módulo,
+  embutida inline em cada página exportada — o mirror precisa abrir e funcionar
+  sozinho, sem nenhum arquivo do módulo vivo por perto.
 
 ### v2.7.0 (2026-12-04)
 

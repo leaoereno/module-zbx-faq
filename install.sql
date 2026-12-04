@@ -120,3 +120,10 @@ CREATE TABLE IF NOT EXISTS zbx_faq_runbook_tag (
     KEY idx_faq_runbook_article (articleid),
     KEY idx_faq_runbook_tag (tag_name, tag_value)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Migração v2.9.0: vencimento de artigos — reviewed_at marca a última vez que alguém
+-- confirmou que o conteúdo publicado ainda está correto (botão "Confirmar revisão" em
+-- Administração → Artigos); stale_notified_at evita reenviar o lembrete de vencimento
+-- todo dia pro mesmo artigo (ver scripts/faq_maintenance.php).
+ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at;
+ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at;

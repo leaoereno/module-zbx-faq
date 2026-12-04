@@ -8,6 +8,10 @@ class FaqAdmin extends CController {
 
     use FaqPermission;
 
+    // Dias sem confirmação de revisão até um artigo publicado ser marcado "desatualizado"
+    // nas listagens — mesmo limiar usado por scripts/faq_maintenance.php (--stale-days).
+    private const STALE_DAYS = 180;
+
     protected function init(): void {
         $this->disableCsrfValidation();
     }
@@ -53,7 +57,7 @@ class FaqAdmin extends CController {
 
         $result = DBselect(
             'SELECT a.articleid, a.title, a.status, a.content_type,' .
-            ' a.created_at, a.updated_at, a.views_count,' .
+            ' a.created_at, a.updated_at, a.views_count, a.published_at, a.reviewed_at,' .
             ' c.name AS category_name,' .
             ' u.name AS author_name, u.surname AS author_surname' .
             ' FROM zbx_faq_article a' .
@@ -63,9 +67,15 @@ class FaqAdmin extends CController {
             $limit, $offset
         );
 
+        // "Desatualizado" = publicado e sem confirmação de revisão (reviewed_at,
+        // ou published_at antes dela existir) há mais de STALE_DAYS.
+        $staleCutoff = time() - self::STALE_DAYS * 86400;
+
         $articles = [];
         while ($row = DBfetch($result)) {
             $row['status_label'] = $this->statusLabel((int)$row['status']);
+            $lastReviewed = (int)($row['reviewed_at'] ?: $row['published_at'] ?: 0);
+            $row['is_stale'] = (int)$row['status'] === 2 && $lastReviewed > 0 && $lastReviewed < $staleCutoff;
             $articles[] = $row;
         }
 
@@ -107,6 +117,10 @@ class FaqAdmin extends CController {
         $publishedArticles = [];
         while ($pa = DBfetch($publishedArticlesRes)) { $publishedArticles[] = $pa; }
 
+        // Mirror offline (resiliência) — timestamp da última exportação, se existir.
+        $exportIndex = FaqAdminExport::OUTPUT_DIR . '/index.html';
+        $lastExportAt = is_file($exportIndex) ? filemtime($exportIndex) : null;
+
         $response = new CControllerResponseData([
             'tab'                 => $tab,
             'categories'          => $categories,
@@ -120,6 +134,7 @@ class FaqAdmin extends CController {
             'tags'                => $tags,
             'runbook_links'       => $runbookLinks,
             'published_articles'  => $publishedArticles,
+            'last_export_at'      => $lastExportAt,
             'is_sa'               => $isSA,
             'csrf'                => [
                 'category_save'   => $this->csrfToken('zbx.faq.admin.category.save'),
@@ -130,6 +145,8 @@ class FaqAdmin extends CController {
                 'article_import'  => $this->csrfToken('zbx.faq.admin.article.import'),
                 'runbook_save'    => $this->csrfToken('zbx.faq.admin.runbook.save'),
                 'runbook_delete'  => $this->csrfToken('zbx.faq.admin.runbook.delete'),
+                'export'          => $this->csrfToken('zbx.faq.admin.export'),
+                'mark_reviewed'   => $this->csrfToken('zbx.faq.admin.article.markreviewed'),
             ],
         ]);
         $response->setTitle(_('FAQ — Administração'));

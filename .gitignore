@@ -1,4 +1,6 @@
 assets/media/*
 !assets/media/.gitkeep
+assets/offline-mirror/*
+!assets/offline-mirror/.gitkeep
 /tmp/faqm_*.eml
 .schema_v*

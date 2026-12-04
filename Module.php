@@ -54,6 +54,86 @@ class Module extends CModule {
     private function ensureSchema(): void {
         $this->runMigration('v1_base', 'zbx_faq_article', fn() => $this->migrationV1Base());
         $this->runMigration('v2_runbooks', 'zbx_faq_runbook_tag', fn() => $this->migrationV2Runbooks());
+        $this->runRoleRuleMigration('v3_export', 'zbx.faq.admin.export');
+        $this->runColumnMigration(
+            'v4_staleness',
+            'zbx_faq_article',
+            'reviewed_at',
+            fn() => $this->migrationV4Staleness()
+        );
+    }
+
+    /**
+     * Migração que só adiciona coluna(s) numa tabela já existente — o canário é a
+     * própria coluna, checada via INFORMATION_SCHEMA em vez de SHOW TABLES.
+     */
+    private function runColumnMigration(string $name, string $table, string $canaryColumn, callable $statementsFn): void {
+        $marker = __DIR__ . '/.schema_' . $name;
+
+        if (file_exists($marker)) {
+            return;
+        }
+
+        try {
+            $exists = \DBfetch(\DBselect(
+                'SELECT 1 FROM information_schema.columns' .
+                ' WHERE table_schema=DATABASE() AND table_name=' . \zbx_dbstr($table) .
+                ' AND column_name=' . \zbx_dbstr($canaryColumn)
+            ));
+
+            if ($exists) {
+                @touch($marker);
+                return;
+            }
+
+            \DBstart();
+            $ok = true;
+
+            foreach ($statementsFn() as $sql) {
+                $ok = $ok && (\DBexecute($sql) !== false);
+            }
+
+            \DBend($ok);
+
+            if ($ok) {
+                @touch($marker);
+            }
+        }
+        catch (\Throwable $e) {
+            // falha silenciosa — mesmo tratamento das demais migrações
+        }
+    }
+
+    /**
+     * Migração que só adiciona role_rule (sem tabela nova pra servir de canário) —
+     * o canário aqui é a própria entrada de role_rule da action, checada direto.
+     */
+    private function runRoleRuleMigration(string $name, string $actionName): void {
+        $marker = __DIR__ . '/.schema_' . $name;
+
+        if (file_exists($marker)) {
+            return;
+        }
+
+        try {
+            $exists = \DBfetch(\DBselect(
+                "SELECT 1 FROM role_rule WHERE type=2 AND value_str=" . \zbx_dbstr($actionName)
+            ));
+
+            if ($exists) {
+                @touch($marker);
+                return;
+            }
+
+            $ok = (\DBexecute($this->migrationV3Export()) !== false);
+
+            if ($ok) {
+                @touch($marker);
+            }
+        }
+        catch (\Throwable $e) {
+            // falha silenciosa — mesmo tratamento das demais migrações
+        }
     }
 
     private function runMigration(string $name, string $canaryTable, callable $statementsFn): void {
@@ -256,6 +336,40 @@ WHERE r.type IN (1, 2, 3)
   AND NOT EXISTS (
       SELECT 1 FROM role_rule rr2
       WHERE rr2.roleid=r.roleid AND rr2.value_str=a.action_name AND rr2.type=2
+  )
+SQL,
+        ];
+    }
+
+    private function migrationV3Export(): string {
+        return <<<'SQL'
+INSERT INTO role_rule (role_ruleid, roleid, type, name, value_int, value_str, value_moduleid)
+SELECT
+    (SELECT COALESCE(MAX(role_ruleid), 0) FROM role_rule) + ROW_NUMBER() OVER (ORDER BY r.roleid),
+    r.roleid, 2, 'actions', 1, 'zbx.faq.admin.export', NULL
+FROM role r
+WHERE r.type IN (1, 2, 3)
+  AND NOT EXISTS (
+      SELECT 1 FROM role_rule rr2
+      WHERE rr2.roleid=r.roleid AND rr2.value_str='zbx.faq.admin.export' AND rr2.type=2
+  )
+SQL;
+    }
+
+    private function migrationV4Staleness(): array {
+        return [
+            'ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at',
+            'ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at',
+            <<<'SQL'
+INSERT INTO role_rule (role_ruleid, roleid, type, name, value_int, value_str, value_moduleid)
+SELECT
+    (SELECT COALESCE(MAX(role_ruleid), 0) FROM role_rule) + ROW_NUMBER() OVER (ORDER BY r.roleid),
+    r.roleid, 2, 'actions', 1, 'zbx.faq.admin.article.markreviewed', NULL
+FROM role r
+WHERE r.type IN (1, 2, 3)
+  AND NOT EXISTS (
+      SELECT 1 FROM role_rule rr2
+      WHERE rr2.roleid=r.roleid AND rr2.value_str='zbx.faq.admin.article.markreviewed' AND rr2.type=2
   )
 SQL,
         ];
