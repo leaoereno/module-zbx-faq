@@ -20,7 +20,9 @@ class FaqAdmin extends CController {
     }
 
     protected function checkPermissions(): bool {
-        return $this->isAdminOrAbove();
+        // Administração é SuperAdmin-only (ver README) — Admin comum nem vê o menu;
+        // reforçar aqui evita acesso direto via URL fora do escopo de grupo.
+        return $this->isSuperAdmin();
     }
 
     protected function doAction(): void {

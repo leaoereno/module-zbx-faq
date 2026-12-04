@@ -17,7 +17,7 @@ class FaqAdminCategoryDelete extends CController {
     }
 
     protected function checkPermissions(): bool {
-        return $this->isAdminOrAbove();
+        return $this->isSuperAdmin();
     }
 
     protected function doAction(): void {

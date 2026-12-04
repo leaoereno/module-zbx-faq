@@ -51,11 +51,11 @@ $totalPages = $total > 0 ? ceil($total / $limit) : 1;
                 <div class="faq-card-actions" style="border:none;padding:0;margin:0">
                     <a href="?action=zbx.faq.review.edit&articleid=<?= (int)$art['articleid'] ?>"
                        class="faq-btn faq-btn-sm faq-btn-outline">Revisar</a>
-                    <button class="faq-btn faq-btn-sm faq-btn-success"
+                    <button type="button" class="faq-btn faq-btn-sm faq-btn-success"
                             onclick="reviewAction(<?= (int)$art['articleid'] ?>, 'publish')">
                         ✅ Publicar
                     </button>
-                    <button class="faq-btn faq-btn-sm faq-btn-danger"
+                    <button type="button" class="faq-btn faq-btn-sm faq-btn-danger"
                             onclick="reviewReject(<?= (int)$art['articleid'] ?>)">
                         ↩️ Devolver
                     </button>
@@ -90,8 +90,8 @@ $totalPages = $total > 0 ? ceil($total / $limit) : 1;
         <textarea id="reject-comment" class="faq-textarea" rows="4"
                   placeholder="Explique o que precisa ser corrigido..."></textarea>
         <div class="faq-modal-actions">
-            <button class="faq-btn faq-btn-outline" onclick="closeRejectModal()">Cancelar</button>
-            <button class="faq-btn faq-btn-danger" onclick="confirmReject()">↩️ Devolver</button>
+            <button type="button" class="faq-btn faq-btn-outline" onclick="closeRejectModal()">Cancelar</button>
+            <button type="button" class="faq-btn faq-btn-danger" onclick="confirmReject()">↩️ Devolver</button>
         </div>
     </div>
 </div>
@@ -112,7 +112,7 @@ $totalPages = $total > 0 ? ceil($total / $limit) : 1;
             body: body
         }).then(function(r){return r.json();}).then(function(d){
             if (d.success) { window.location.reload(); }
-            else { alert('Erro: '+(d.error||'Falha.')); }
+            else { showMsg('Erro: '+(d.error||'Falha.'), false); }
         });
     };
 
@@ -128,9 +128,17 @@ $totalPages = $total > 0 ? ceil($total / $limit) : 1;
 
     window.confirmReject = function() {
         var comment = document.getElementById('reject-comment').value.trim();
-        if (!comment) { alert('Por favor, informe o motivo da devolução.'); return; }
+        if (!comment) { showMsg('Por favor, informe o motivo da devolução.', false); return; }
         closeRejectModal();
         reviewAction(pendingRejectId, 'reject', comment);
     };
+
+    function showMsg(text, ok) {
+        var div = document.getElementById('faq-messages');
+        if (!div) return;
+        var esc = String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        div.innerHTML = '<div class="faq-msg ' + (ok ? 'faq-msg-ok' : 'faq-msg-err') + '">' + esc + '</div>';
+        setTimeout(function(){ div.innerHTML = ''; }, 5000);
+    }
 })();
 </script>

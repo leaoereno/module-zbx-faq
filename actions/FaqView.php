@@ -54,6 +54,12 @@ class FaqView extends CController {
             return;
         }
 
+        // Conteúdo HTML é sanitizado aqui (não só com strip_tags, que não remove atributos
+        // como onerror=""): remove tags fora da whitelist e atributos fora de href/src/alt/title.
+        if ((int)$article['content_type'] === 2) {
+            $article['content'] = $this->sanitizeFaqHtml($article['content']);
+        }
+
         $tags = $this->getArticleTags($articleId);
 
         $mediaResult = DBselect(

@@ -35,6 +35,13 @@ class FaqMediaUpload extends CController {
     protected function doAction(): void {
         $articleId = (int)$this->getInput('articleid');
 
+        if ($articleId <= 0 || !$this->canModifyArticleMedia($articleId)) {
+            $this->setResponse(new CControllerResponseData([
+                'main_block' => json_encode(['success' => false, 'error' => 'Sem permissão para anexar mídia a este artigo.'])
+            ]));
+            return;
+        }
+
         if (empty($_FILES['media_file']) || $_FILES['media_file']['error'] !== UPLOAD_ERR_OK) {
             $this->setResponse(new CControllerResponseData([
                 'main_block' => json_encode(['success' => false, 'error' => 'Nenhum arquivo recebido.'])

@@ -72,7 +72,8 @@ function fmtBytes(int $b): string {
                 <?php if ($contentType === 0): ?>
                 <pre class="faq-content-plain"><?= htmlspecialchars($content) ?></pre>
                 <?php elseif ($contentType === 2): ?>
-                <div class="faq-content-html"><?= strip_tags($content,'<h1><h2><h3><h4><p><strong><em><ul><ol><li><a><br><hr><table><thead><tbody><tr><th><td><code><pre><blockquote><img><span><div>') ?></div>
+                <?php /* $content já vem sanitizado do FaqView::doAction() (ver sanitizeFaqHtml) */ ?>
+                <div class="faq-content-html"><?= $content ?></div>
                 <?php else: ?>
                 <div class="faq-content-md" id="faq-md-output" data-raw="<?= htmlspecialchars($content, ENT_QUOTES) ?>"></div>
                 <?php endif; ?>
@@ -169,7 +170,7 @@ function fmtBytes(int $b): string {
 <div id="faq-lightbox">
     <div id="faq-lb-backdrop"></div>
     <div id="faq-lb-content">
-        <button id="faq-lb-close">✕</button>
+        <button type="button" id="faq-lb-close">✕</button>
         <img id="faq-lb-img" src="" alt="">
         <div id="faq-lb-caption"></div>
     </div>

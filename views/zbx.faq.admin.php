@@ -351,9 +351,9 @@ function faqDeleteTag(tagId, tagName, btn) {
             if (row) row.remove();
         } else {
             btn.disabled = false;
-            alert('Erro: ' + (d.error || 'Falha.'));
+            faqAdminMsg('Erro: ' + (d.error || 'Falha.'), false);
         }
     })
-    .catch(function(){ btn.disabled = false; alert('Erro de comunicação.'); });
+    .catch(function(){ btn.disabled = false; faqAdminMsg('Erro de comunicação.', false); });
 }
 </script>

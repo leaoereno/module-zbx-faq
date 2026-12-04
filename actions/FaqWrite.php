@@ -47,9 +47,14 @@ class FaqWrite extends CController {
             $limit, $offset
         );
 
-        $articles = [];
+        $rows = [];
         while ($row = DBfetch($result)) {
-            $row['tags']         = $this->getArticleTags((int)$row['articleid']);
+            $rows[] = $row;
+        }
+        $tagsByArticle = $this->getTagsForArticles(array_column($rows, 'articleid'));
+        $articles = [];
+        foreach ($rows as $row) {
+            $row['tags']         = $tagsByArticle[(int)$row['articleid']] ?? [];
             $row['status_label'] = $this->statusLabel((int)$row['status']);
             $articles[]          = $row;
         }

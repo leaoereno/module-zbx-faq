@@ -9,10 +9,8 @@ trait FaqPermission {
     }
 
     protected function getCurrentUserType(): int {
-        $row = DBfetch(DBselect(
-            'SELECT r.type FROM users u JOIN role r ON r.roleid=u.roleid WHERE u.userid=' . $this->getCurrentUserId()
-        ));
-        return $row ? (int)$row['type'] : 0;
+        // getUserType() já resolve isso a partir da sessão, sem query — não reimplementar via SQL.
+        return $this->getUserType();
     }
 
     protected function isSuperAdmin(): bool {
@@ -54,6 +52,93 @@ trait FaqPermission {
             ' WHERE ag.articleid=' . $articleId . ' AND ag.usrgrpid IN (' . implode(',', $userGroups) . ')'
         ));
         return (bool)$row;
+    }
+
+    /**
+     * Pode visualizar/baixar as mídias de um artigo? Mesmo critério de FaqView::doAction():
+     * SuperAdmin sempre; autor sempre (mesmo rascunho); Admin com permissão de revisão no
+     * grupo do artigo; qualquer usuário autenticado se o artigo estiver publicado e visível
+     * para ele (canViewArticle).
+     */
+    protected function canServeArticleMedia(int $articleId): bool {
+        if ($this->isSuperAdmin()) return true;
+
+        $article = DBfetch(DBselect('SELECT created_by, status FROM zbx_faq_article WHERE articleid=' . $articleId));
+        if (!$article) return false;
+
+        if ((int)$article['created_by'] === $this->getCurrentUserId()) return true;
+        if ($this->isAdminOrAbove() && $this->canReviewArticle($articleId)) return true;
+
+        return (int)$article['status'] === 2 && $this->canViewArticle($articleId);
+    }
+
+    /**
+     * Pode anexar/remover mídia de um artigo? Mais restrito que canServeArticleMedia:
+     * apenas SuperAdmin, o autor, ou um revisor com permissão sobre o grupo do artigo.
+     * Evita que qualquer usuário autenticado faça upload/delete em artigo de terceiros
+     * só adivinhando o articleid/mediaid (IDOR).
+     */
+    protected function canModifyArticleMedia(int $articleId): bool {
+        if ($this->isSuperAdmin()) return true;
+
+        $article = DBfetch(DBselect('SELECT created_by FROM zbx_faq_article WHERE articleid=' . $articleId));
+        if (!$article) return false;
+
+        if ((int)$article['created_by'] === $this->getCurrentUserId()) return true;
+
+        return $this->isAdminOrAbove() && $this->canReviewArticle($articleId);
+    }
+
+    /**
+     * Sanitiza HTML de artigos (content_type=2) antes de renderizar: remove tags fora da
+     * whitelist (strip_tags, que NÃO remove atributos) e, via DOMDocument, remove todo
+     * atributo que não seja href/src/alt/title — eliminando on*="" e similares — além de
+     * bloquear esquemas perigosos (javascript:, data:, vbscript:, file:) em href/src.
+     */
+    protected function sanitizeFaqHtml(string $html): string {
+        $allowedTags  = ['h1','h2','h3','h4','p','strong','em','ul','ol','li','a','br','hr',
+            'table','thead','tbody','tr','th','td','code','pre','blockquote','img','span','div'];
+        $allowedAttrs = ['href', 'src', 'alt', 'title'];
+
+        $html = strip_tags($html, '<' . implode('><', $allowedTags) . '>');
+        if (trim($html) === '') {
+            return '';
+        }
+
+        $doc = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $doc->loadHTML(
+            '<?xml encoding="utf-8"?><div id="faq-sanitize-root">' . $html . '</div>',
+            LIBXML_NOERROR | LIBXML_NOWARNING
+        );
+        libxml_clear_errors();
+
+        $root = $doc->getElementById('faq-sanitize-root');
+        if (!$root) {
+            return '';
+        }
+
+        $xpath = new \DOMXPath($doc);
+        foreach ($xpath->query('.//*', $root) as $el) {
+            /** @var \DOMElement $el */
+            foreach (iterator_to_array($el->attributes ?? []) as $attr) {
+                $name   = strtolower($attr->name);
+                $remove = !in_array($name, $allowedAttrs, true);
+                if (!$remove && in_array($name, ['href', 'src'], true)
+                        && preg_match('/^\s*(javascript|data|vbscript|file)\s*:/i', $attr->value)) {
+                    $remove = true;
+                }
+                if ($remove) {
+                    $el->removeAttribute($attr->name);
+                }
+            }
+        }
+
+        $out = '';
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+        return $out;
     }
 
     protected function nextId(string $table, string $field): int {
@@ -210,9 +295,12 @@ trait FaqPermission {
     }
 
     protected function getCategoryAndDescendants(int $rootId): array {
-        $all = []; $queue = [$rootId];
+        $all = []; $seen = []; $queue = [$rootId];
         while ($queue) {
-            $current = array_shift($queue); $all[] = $current;
+            $current = array_shift($queue);
+            if (isset($seen[$current])) continue; // evita loop infinito se houver ciclo no dado existente
+            $seen[$current] = true;
+            $all[] = $current;
             $childRes = DBselect('SELECT categoryid FROM zbx_faq_category WHERE parent_id=' . $current);
             while ($c = DBfetch($childRes)) { $queue[] = (int)$c['categoryid']; }
         }
@@ -227,6 +315,27 @@ trait FaqPermission {
         $tags = [];
         while ($row = DBfetch($res)) { $tags[] = $row['name']; }
         return $tags;
+    }
+
+    /**
+     * Busca as tags de vários artigos em uma única query (evita N+1 em listagens).
+     * Retorna um mapa articleid => string[] de nomes de tag.
+     */
+    protected function getTagsForArticles(array $articleIds): array {
+        $ids = array_values(array_unique(array_map('intval', $articleIds)));
+        if (!$ids) return [];
+
+        $res = DBselect(
+            'SELECT at2.articleid, t.name FROM zbx_faq_article_tag at2' .
+            ' JOIN zbx_faq_tag t ON t.tagid=at2.tagid' .
+            ' WHERE at2.articleid IN (' . implode(',', $ids) . ')' .
+            ' ORDER BY t.name'
+        );
+        $map = [];
+        while ($row = DBfetch($res)) {
+            $map[(int)$row['articleid']][] = $row['name'];
+        }
+        return $map;
     }
 
     protected function statusLabel(int $status): string {

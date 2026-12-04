@@ -3,6 +3,13 @@
 (function(window){
 'use strict';
 
+/* ---- Sanitização de URL (bloqueia javascript:/data:/vbscript:/file: e fecha aspas) ---- */
+window.faqSafeUrl = function(u) {
+    var s = String(u == null ? '' : u).replace(/[\u0000-\u001F]+/g, '').trim();
+    if (/^(javascript|data|vbscript|file)\s*:/i.test(s)) return '#';
+    return s.replace(/"/g, '&quot;');
+};
+
 /* ---- Markdown renderer leve ---- */
 window.faqMd = function(md) {
     var h = md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -17,8 +24,12 @@ window.faqMd = function(md) {
     h = h.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
     h = h.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
     h = h.replace(/\*(.+?)\*/g,'<em>$1</em>');
-    h = h.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,'<img src="$2" alt="$1" style="max-width:100%">');
-    h = h.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
+    h = h.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,function(_,alt,url){
+        return '<img src="'+faqSafeUrl(url)+'" alt="'+String(alt).replace(/"/g,'&quot;')+'" style="max-width:100%">';
+    });
+    h = h.replace(/\[([^\]]+)\]\(([^)]+)\)/g,function(_,text,url){
+        return '<a href="'+faqSafeUrl(url)+'" target="_blank" rel="noopener noreferrer">'+text+'</a>';
+    });
     h = h.replace(/^---+$/gm,'<hr>');
     h = h.replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>');
     h = h.replace(/^[\*\-] (.+)$/gm,'<li>$1</li>');
@@ -154,7 +165,22 @@ window.faqInitUploadAutoSave = function(areaId, inputId, listId, articleId, getI
 };
 
 window.faqDeleteMedia = function(mediaId, btn) {
-    if (!confirm('Remover este anexo?')) return;
+    /* confirm()/alert() são bloqueados silenciosamente pelo Firefox no contexto do Zabbix —
+       usar confirmação em dois cliques em vez de dialog nativo. */
+    if (btn.dataset.faqConfirm !== '1') {
+        btn.dataset.faqConfirm = '1';
+        var original = btn.textContent;
+        btn.textContent = 'Confirmar?';
+        btn.classList.add('faq-btn-confirming');
+        setTimeout(function(){
+            if (btn.isConnected) {
+                btn.dataset.faqConfirm = '0';
+                btn.textContent = original;
+                btn.classList.remove('faq-btn-confirming');
+            }
+        }, 4000);
+        return;
+    }
     btn.disabled = true;
     fetch('zabbix.php?action=zbx.faq.media.delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},'body':'mediaid='+mediaId})
     .then(function(r){return r.json();})

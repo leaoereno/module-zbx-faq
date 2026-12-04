@@ -23,7 +23,7 @@ class FaqAdminCategorySave extends CController {
     }
 
     protected function checkPermissions(): bool {
-        return $this->isAdminOrAbove();
+        return $this->isSuperAdmin();
     }
 
     protected function doAction(): void {
@@ -41,6 +41,11 @@ class FaqAdminCategorySave extends CController {
 
         try {
             if ($categoryId > 0) {
+                if ($parentId > 0 && ($parentId === $categoryId
+                        || in_array($parentId, $this->getCategoryAndDescendants($categoryId), true))) {
+                    throw new \Exception('Categoria pai inválida: não é possível mover uma categoria para dentro dela mesma ou de uma sub-categoria.');
+                }
+
                 DBexecute(
                     'UPDATE zbx_faq_category SET' .
                     ' name=' . zbx_dbstr($name) .

@@ -94,8 +94,7 @@ class FaqWriteSave extends CController {
                 );
             }
 
-            error_log('FAQ_GROUPS: ' . json_encode($this->getInput('groups', [])));
-        $this->saveTagsAndGroups($articleId);
+            $this->saveTagsAndGroups($articleId);
 
         } catch (\Exception $e) {
             $ok = false;

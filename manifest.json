@@ -2,9 +2,9 @@
     "manifest_version": 2,
     "id": "zbx-faq",
     "name": "FAQ",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "namespace": "ZbxFaq",
-    "author": "Rafael M. A. Leao Ereno - MALE",
+    "author": "Rafael M. A. Leão Ereno - MALE",
     "url": "https://www.linkedin.com/in/leaoereno/",
     "description": "Base de Conhecimento FAQ com fluxo de criacao, revisao, publicacao e administracao.",
     "actions": {
@@ -72,6 +72,11 @@
             "class": "FaqMediaUpload",
             "layout": "layout.json",
             "view": "zbx.faq.media.upload"
+        },
+        "zbx.faq.media.serve": {
+            "class": "FaqMediaServe",
+            "layout": "layout.json",
+            "view": "zbx.faq.media.serve"
         },
         "zbx.faq.media.delete": {
             "class": "FaqMediaDelete",

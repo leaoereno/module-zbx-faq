@@ -252,8 +252,19 @@ $statusLabels = [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=
 
     document.getElementById('faq-btn-save').addEventListener('click', function(){ doAction('save', this); });
 
+    var publishArmed = false;
     document.getElementById('faq-btn-publish').addEventListener('click', function(){
-        if (confirm('Publicar este artigo agora?')) doAction('publish', this);
+        /* confirm() é bloqueado silenciosamente pelo Firefox no contexto do Zabbix —
+           usar confirmação em dois cliques em vez de dialog nativo. */
+        if (!publishArmed) {
+            publishArmed = true;
+            var self = this, original = this.textContent;
+            this.textContent = '✅ Confirmar Publicação?';
+            setTimeout(function(){ publishArmed = false; self.textContent = original; }, 4000);
+            return;
+        }
+        publishArmed = false;
+        doAction('publish', this);
     });
 
     var rejectMode = false;
@@ -266,7 +277,7 @@ $statusLabels = [0=>'Rascunho',1=>'Em Revisão',2=>'Publicado',3=>'Arquivado',4=
             this.classList.add('faq-btn-warning');
         } else {
             var comment = document.getElementById('faq-review-comment').value.trim();
-            if (!comment) { alert('Informe o motivo da devolução.'); return; }
+            if (!comment) { showMsg('Informe o motivo da devolução.', false); return; }
             doAction('reject', this, '&review_comment='+encodeURIComponent(comment));
         }
     });

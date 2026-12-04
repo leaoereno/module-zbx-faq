@@ -23,7 +23,14 @@ class FaqMediaDelete extends CController {
     protected function doAction(): void {
         $mediaId = (int)$this->getInput('mediaid');
 
-        $media = DBfetch(DBselect('SELECT filename FROM zbx_faq_media WHERE mediaid=' . $mediaId));
+        $media = DBfetch(DBselect('SELECT filename, articleid FROM zbx_faq_media WHERE mediaid=' . $mediaId));
+
+        if (!$media || !$this->canModifyArticleMedia((int)$media['articleid'])) {
+            $this->setResponse(new CControllerResponseData([
+                'main_block' => json_encode(['success' => false, 'error' => 'Sem permissão para remover esta mídia.'])
+            ]));
+            return;
+        }
 
         DBstart();
         $ok = true;

@@ -146,6 +146,32 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 
 ## Changelog
 
+### v2.3.0 (2026-12-04)
+
+**Funcionalidade que faltava:**
+- Nova action `zbx.faq.media.serve` (`FaqMediaServe`) — anexos eram enviados e excluídos, mas nunca podiam ser visualizados/baixados; as views já referenciavam essa action, que não existia
+
+**Correções de segurança:**
+- Sanitização de HTML (content_type=2): `strip_tags()` não remove atributos — `<img onerror="...">` e `<a href="javascript:...">` passavam direto. Agora `sanitizeFaqHtml()` (DOMDocument) remove qualquer atributo fora de `href/src/alt/title` e bloqueia esquemas `javascript:`/`data:`/`vbscript:`/`file:`
+- Sanitização de Markdown (content_type=1, padrão): aspas não eram escapadas antes de montar `src="..."`/`href="..."`, permitindo quebrar o atributo e injetar `onerror`/`onclick`; e links/imagens aceitavam `javascript:`. Corrigido em `faqSafeUrl()` (`faq.common.js.php`)
+- IDOR em mídia: `FaqMediaUpload`/`FaqMediaDelete` só exigiam usuário autenticado, sem checar relação com o artigo — qualquer usuário podia anexar/excluir mídia de artigo de terceiros adivinhando o ID. Agora valida via `canModifyArticleMedia()` (autor, revisor do grupo, ou SuperAdmin)
+- `FaqMediaServe` também valida visibilidade (`canServeArticleMedia()`) antes de entregar o arquivo; SVG e HTML são sempre forçados a download (nunca inline) para não executar no contexto de origem
+- Escalação de privilégio na Administração: `FaqAdmin`, `FaqAdminCategorySave`, `FaqAdminCategoryDelete`, `FaqAdminArticleDelete` aceitavam qualquer Admin (type=2) via acesso direto à URL, embora o README documente Administração como SuperAdmin-only. Agora exigem `isSuperAdmin()`, alinhado com `FaqAdminTagDelete` e com o menu
+- Prevenção de ciclo em categorias: `FaqAdminCategorySave` agora rejeita mover uma categoria para dentro dela mesma ou de uma sub-categoria (evitava loop infinito na árvore)
+
+**Correções de UI/UX (continuação do que a v2.2.0 cobriu só na Administração):**
+- `confirm()`/`alert()` removidos de `zbx.faq.review.php`, `zbx.faq.review.edit.php`, `faq.common.js.php` e `zbx.faq.admin.php` — substituídos por mensagens inline ou confirmação em dois cliques
+- `type="button"` adicionado nos botões com `onclick` que ainda faltavam em `zbx.faq.review.php` e `zbx.faq.view.php`
+
+**Performance:**
+- `getCurrentUserType()` deixou de rodar uma query SQL própria a cada chamada — usa `getUserType()` (já resolvido pela sessão do Zabbix, sem acesso ao banco)
+- Eliminado N+1 de tags em `FaqArticles`, `FaqWrite` e `FaqReview`: uma query em lote (`getTagsForArticles()`) em vez de uma `SELECT` por artigo da página
+- Busca de artigos (`FaqArticles`) trocou `addslashes()` por `zbx_dbstr()`, consistente com o resto do código
+
+**Outros:**
+- Removido `error_log()` de debug deixado em `FaqWriteSave`
+- Corrigido acento faltante no `author` do manifest ("Leão")
+
 ### v2.2.0 (2026-06-14)
 
 **Correções de segmentação:**

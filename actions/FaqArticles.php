@@ -38,8 +38,8 @@ class FaqArticles extends CController {
         $where = ['a.status = 2'];
 
         if ($search !== '') {
-            $safe    = addslashes($search);
-            $where[] = "(a.title LIKE '%{$safe}%' OR a.content LIKE '%{$safe}%')";
+            $like    = zbx_dbstr('%' . $search . '%');
+            $where[] = "(a.title LIKE {$like} OR a.content LIKE {$like})";
         }
 
         if ($categoryId > 0) {
@@ -48,8 +48,7 @@ class FaqArticles extends CController {
         }
 
         if ($tag !== '') {
-            $safeTag = addslashes($tag);
-            $where[] = "EXISTS (SELECT 1 FROM zbx_faq_article_tag at2 JOIN zbx_faq_tag t ON t.tagid=at2.tagid WHERE at2.articleid=a.articleid AND t.name='{$safeTag}')";
+            $where[] = 'EXISTS (SELECT 1 FROM zbx_faq_article_tag at2 JOIN zbx_faq_tag t ON t.tagid=at2.tagid WHERE at2.articleid=a.articleid AND t.name=' . zbx_dbstr($tag) . ')';
         }
 
         // Segmentação de grupos
@@ -81,9 +80,14 @@ class FaqArticles extends CController {
             $limit, $offset
         );
 
-        $articles = [];
+        $rows = [];
         while ($row = DBfetch($result)) {
-            $row['tags'] = $this->getArticleTags((int)$row['articleid']);
+            $rows[] = $row;
+        }
+        $tagsByArticle = $this->getTagsForArticles(array_column($rows, 'articleid'));
+        $articles = [];
+        foreach ($rows as $row) {
+            $row['tags'] = $tagsByArticle[(int)$row['articleid']] ?? [];
             $articles[]  = $row;
         }
 
