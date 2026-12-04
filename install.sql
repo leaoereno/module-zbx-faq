@@ -127,3 +127,15 @@ CREATE TABLE IF NOT EXISTS zbx_faq_runbook_tag (
 -- todo dia pro mesmo artigo (ver scripts/faq_maintenance.php).
 ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS reviewed_at INT UNSIGNED NULL DEFAULT NULL AFTER published_at;
 ALTER TABLE zbx_faq_article ADD COLUMN IF NOT EXISTS stale_notified_at INT UNSIGNED NULL DEFAULT NULL AFTER reviewed_at;
+
+-- Migração v2.10.0: feedback loop de busca — registra toda busca sem resultado,
+-- pra Administração → Buscas mostrar os termos mais procurados que ninguém documentou.
+CREATE TABLE IF NOT EXISTS zbx_faq_search_miss (
+    missid      BIGINT UNSIGNED NOT NULL,
+    query       VARCHAR(255)    NOT NULL,
+    userid      BIGINT UNSIGNED NOT NULL,
+    searched_at INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (missid),
+    KEY idx_faq_search_miss_query (query),
+    KEY idx_faq_search_miss_date (searched_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

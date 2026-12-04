@@ -15,7 +15,7 @@ $isAdmin     = (bool)($data['is_admin'] ?? false);
 
 $isEdit      = $article !== null;
 $articleId   = $isEdit ? (int)$article['articleid']    : 0;
-$title       = $isEdit ? htmlspecialchars($article['title'], ENT_QUOTES) : '';
+$title       = $isEdit ? htmlspecialchars($article['title'], ENT_QUOTES) : htmlspecialchars($data['prefill_title'] ?? '', ENT_QUOTES);
 $contentType = $isEdit ? (int)$article['content_type'] : 1;
 $content     = $isEdit ? $article['content']           : '';
 $categoryId  = $isEdit ? (int)$article['categoryid']   : 0;

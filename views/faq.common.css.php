@@ -1016,6 +1016,19 @@ select.faq-select option { font-size: 13px; padding: 6px; line-height: 1.4; }
 .faq-rev-diff-link { color: var(--faq-accent); font-size: 11px; display: inline-block; margin-top: 3px; text-decoration: none; }
 .faq-rev-diff-link:hover { text-decoration: underline; }
 
+/* Related articles */
+.faq-rel-item {
+  display: block;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--faq-border);
+  font-size: 12px;
+  color: var(--faq-text);
+  text-decoration: none;
+}
+.faq-rel-item:last-child { border-bottom: none; }
+.faq-rel-item:hover { color: var(--faq-accent); }
+.faq-rel-cat { display: block; font-size: 11px; color: var(--faq-muted); margin-top: 2px; }
+
 /* ================================================================
    LIGHTBOX
    ================================================================ */

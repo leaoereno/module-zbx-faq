@@ -20,6 +20,8 @@ Desenvolvido por [Rafael M. A. Leão Ereno](https://github.com/leaoereno)
 - **Runbooks vinculados**: artigos associados a tags de trigger aparecem no menu de evento de Monitoring → Problems
 - **Mirror offline**: export estático (HTML puro) dos artigos publicados, pra resiliência se o frontend cair
 - **Vencimento de artigos**: badge de "desatualizado" + lembrete por e-mail pra artigos publicados sem revisão confirmada há 180 dias
+- **Feedback loop de busca**: toda busca sem resultado fica registrada, com atalho pra criar o artigo faltante
+- **Artigos relacionados**: artigos que compartilham tags aparecem na sidebar de qualquer artigo
 
 ---
 
@@ -226,6 +228,25 @@ publicado sem essa confirmação (ou sem edição) há mais de **180 dias** ganh
 
 ---
 
+## Feedback loop de busca
+
+Toda busca que não acha nenhum artigo (depois do fallback FULLTEXT → LIKE) fica
+registrada em `zbx_faq_search_miss` — sem normalização de termo, best-effort (se o
+INSERT falhar por qualquer motivo, a busca continua funcionando normalmente, só não
+fica registrada). Administração → Buscas lista os termos mais procurados sem resultado
+(`GROUP BY query ORDER BY COUNT(*) DESC`), com um atalho "+ Criar artigo" que abre o
+editor já com o título pré-preenchido com o termo buscado.
+
+## Artigos relacionados
+
+Na página de qualquer artigo, uma seção "Artigos Relacionados" na sidebar lista até 5
+outros artigos publicados que compartilham pelo menos uma tag com o atual — ordenados
+por quantidade de tags em comum. Sem schema novo (reaproveita
+`zbx_faq_article_tag`/`zbx_faq_tag`), respeitando a mesma segmentação por grupo das
+listagens normais.
+
+---
+
 ## Notas Técnicas
 
 ### `submit_action` vs `action`
@@ -249,6 +270,23 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
 ---
 
 ## Changelog
+
+### v2.11.0 (2026-12-04)
+
+**Artigos relacionados:**
+- `FaqView::getRelatedArticles()` — artigos publicados+visíveis que compartilham tag
+  com o atual, `ORDER BY` quantidade de tags em comum, sem schema novo. Nova seção
+  "Artigos Relacionados" na sidebar de `zbx.faq.view.php` — a sidebar, que antes só
+  renderizava pra Admin/SA, agora aparece pra qualquer usuário quando há relacionados.
+
+### v2.10.0 (2026-12-04)
+
+**Feedback loop de busca:**
+- Nova tabela `zbx_faq_search_miss`. `FaqArticles::logSearchMiss()` registra (best-effort)
+  toda busca sem resultado.
+- Nova aba "🔍 Buscas" em Administração — lista os termos mais procurados sem resultado,
+  com atalho "+ Criar artigo" (`zbx.faq.write.edit?title=...`, novo prefill de título pra
+  artigo ainda não salvo).
 
 ### v2.9.0 (2026-12-04)
 

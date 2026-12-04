@@ -7,6 +7,7 @@ $tags      = $data['tags']      ?? [];
 $media     = $data['media']     ?? [];
 $groups    = $data['groups']    ?? [];
 $revisions = $data['revisions'] ?? [];
+$related   = $data['related']   ?? [];
 $isAdmin   = (bool)($data['is_admin'] ?? false);
 $isSA      = (bool)($data['is_sa']   ?? false);
 
@@ -119,8 +120,9 @@ function fmtBytes(int $b): string {
             <?php endif; ?>
         </article>
 
-        <?php if ($isAdmin): ?>
+        <?php if ($isAdmin || $related): ?>
         <aside class="faq-view-sidebar">
+            <?php if ($isAdmin): ?>
             <div class="faq-vs-section">
                 <div class="faq-vs-title">Ações</div>
                 <div class="faq-vs-actions">
@@ -166,6 +168,21 @@ function fmtBytes(int $b): string {
                     </span>
                     <a href="?action=zbx.faq.revision.diff&revisionid=<?= (int)$rev['revisionid'] ?>" class="faq-rev-diff-link">Ver alterações</a>
                 </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <?php endif; // isAdmin ?>
+
+            <?php if ($related): ?>
+            <div class="faq-vs-section">
+                <div class="faq-vs-title">Artigos Relacionados</div>
+                <?php foreach ($related as $rel): ?>
+                <a href="?action=zbx.faq.view&articleid=<?= (int)$rel['articleid'] ?>" class="faq-rel-item">
+                    <?= htmlspecialchars($rel['title']) ?>
+                    <?php if (!empty($rel['category_name'])): ?>
+                    <span class="faq-rel-cat"><?= htmlspecialchars($rel['category_name']) ?></span>
+                    <?php endif; ?>
+                </a>
                 <?php endforeach; ?>
             </div>
             <?php endif; ?>

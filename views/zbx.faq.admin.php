@@ -15,6 +15,7 @@ $faqMediatype = $data['faq_mediatype'] ?? null;
 $runbookLinks = $data['runbook_links'] ?? [];
 $pubArticles  = $data['published_articles'] ?? [];
 $lastExportAt = $data['last_export_at'] ?? null;
+$searchMisses = $data['search_misses'] ?? [];
 $isSA         = (bool)($data['is_sa'] ?? false);
 $csrf         = $data['csrf'] ?? [];
 $totalPages   = $total > 0 ? ceil($total / $limit) : 1;
@@ -57,6 +58,7 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
     <a href="?action=zbx.faq.admin&tab=articles"   class="faq-tab<?= $tab==='articles'?' active':'' ?>">📄 Artigos</a>
     <a href="?action=zbx.faq.admin&tab=tags"          class="faq-tab<?= $tab==='tags'?' active':'' ?>">🏷️ Tags</a>
     <a href="?action=zbx.faq.admin&tab=runbooks"      class="faq-tab<?= $tab==='runbooks'?' active':'' ?>">🔗 Runbooks</a>
+    <a href="?action=zbx.faq.admin&tab=searches"      class="faq-tab<?= $tab==='searches'?' active':'' ?>">🔍 Buscas<?= $searchMisses ? ' (' . count($searchMisses) . ')' : '' ?></a>
     <a href="?action=zbx.faq.admin&tab=notifications" class="faq-tab<?= $tab==='notifications'?' active':'' ?>">🔔 Notificações</a>
 </div>
 
@@ -271,6 +273,34 @@ function renderAdminTree(array $nodes, int $depth = 0): void {
     </table>
     <?php else: ?>
     <p class="faq-empty">Nenhum vínculo cadastrado ainda.</p>
+    <?php endif; ?>
+</div>
+
+<?php elseif ($tab === 'searches'): ?>
+<div>
+    <p style="font-size:13px;color:var(--color-text-secondary,#666);margin-bottom:12px">
+        Termos buscados que não acharam nenhum artigo — um jeito de descobrir o que o NOC
+        procura e ainda não está documentado. Conta por termo exato (sem normalização).
+    </p>
+    <?php if ($searchMisses): ?>
+    <table class="faq-table">
+        <thead><tr><th>Termo buscado</th><th style="text-align:center">Vezes</th><th>Última vez</th><th>Ações</th></tr></thead>
+        <tbody>
+            <?php foreach ($searchMisses as $sm): ?>
+            <tr>
+                <td><?= htmlspecialchars($sm['query']) ?></td>
+                <td style="text-align:center"><?= (int)$sm['miss_count'] ?></td>
+                <td><?= date('d/m/Y H:i', (int)$sm['last_seen']) ?></td>
+                <td>
+                    <a class="faq-btn faq-btn-sm faq-btn-outline"
+                       href="?action=zbx.faq.write.edit&title=<?= rawurlencode($sm['query']) ?>">+ Criar artigo</a>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php else: ?>
+    <p class="faq-empty">Nenhuma busca sem resultado registrada ainda.</p>
     <?php endif; ?>
 </div>
 

@@ -14,7 +14,7 @@ class FaqWriteEdit extends CController {
     }
 
     protected function checkInput(): bool {
-        return $this->validateInput(['articleid' => 'int32']);
+        return $this->validateInput(['articleid' => 'int32', 'title' => 'string']);
     }
 
     protected function checkPermissions(): bool {
@@ -80,6 +80,9 @@ class FaqWriteEdit extends CController {
 
         $response = new CControllerResponseData([
             'article'     => $article,
+            // Prefill de título pra artigo novo, usado pelo atalho "Criar artigo" em
+            // Administração → Buscas (termo sem resultado) — ignorado se articleid>0.
+            'prefill_title' => $articleId === 0 ? $this->getInput('title', '') : '',
             'tags'        => $tags,
             'groups'      => $groups,
             'media'       => $media,

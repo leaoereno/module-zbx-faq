@@ -66,7 +66,8 @@ class FaqView extends CController {
         DBexecute('UPDATE zbx_faq_article SET views_count=views_count+1 WHERE articleid=' . $articleId);
         $article['views_count'] = (int)($article['views_count'] ?? 0) + 1;
 
-        $tags = $this->getArticleTags($articleId);
+        $tags    = $this->getArticleTags($articleId);
+        $related = $tags ? $this->getRelatedArticles($articleId, $tags, $isSA) : [];
 
         $mediaResult = DBselect(
             'SELECT mediaid, filename, original_name, mime_type, file_size' .
@@ -103,6 +104,7 @@ class FaqView extends CController {
         $response = new CControllerResponseData([
             'article'   => $article,
             'tags'      => $tags,
+            'related'   => $related,
             'media'     => $media,
             'groups'    => $groups,
             'revisions' => $revisions,
@@ -111,5 +113,50 @@ class FaqView extends CController {
         ]);
         $response->setTitle(_('FAQ — Artigo'));
         $this->setResponse($response);
+    }
+
+    /**
+     * Artigos publicados que compartilham pelo menos uma tag com o atual, ordenados
+     * pela quantidade de tags em comum — sem schema novo, só reaproveita
+     * zbx_faq_article_tag/zbx_faq_tag. Mesma regra de visibilidade por grupo das
+     * listagens (FaqArticles).
+     *
+     * @return array[]
+     */
+    private function getRelatedArticles(int $articleId, array $tags, bool $isSA): array {
+        $tagList = implode(',', array_map('zbx_dbstr', $tags));
+
+        $where = [
+            'a.articleid <> ' . $articleId,
+            'a.status = 2',
+            't.name IN (' . $tagList . ')',
+        ];
+
+        if (!$isSA) {
+            $userGroups = $this->getCurrentUserGroups();
+            $where[] = $userGroups
+                ? 'EXISTS (SELECT 1 FROM zbx_faq_article_group ag2 WHERE ag2.articleid=a.articleid AND ag2.usrgrpid IN (' .
+                    implode(',', array_map('intval', $userGroups)) . '))'
+                : '1=0';
+        }
+
+        $result = DBselect(
+            'SELECT a.articleid, a.title, c.name AS category_name, COUNT(*) AS overlap' .
+            ' FROM zbx_faq_article_tag at2' .
+            ' JOIN zbx_faq_tag t ON t.tagid=at2.tagid' .
+            ' JOIN zbx_faq_article a ON a.articleid=at2.articleid' .
+            ' LEFT JOIN zbx_faq_category c ON c.categoryid=a.categoryid' .
+            ' WHERE ' . implode(' AND ', $where) .
+            ' GROUP BY a.articleid, a.title, c.name' .
+            ' ORDER BY overlap DESC, a.articleid DESC',
+            5
+        );
+
+        $related = [];
+        while ($row = DBfetch($result)) {
+            $related[] = $row;
+        }
+
+        return $related;
     }
 }

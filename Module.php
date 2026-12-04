@@ -61,6 +61,7 @@ class Module extends CModule {
             'reviewed_at',
             fn() => $this->migrationV4Staleness()
         );
+        $this->runMigration('v5_search_miss', 'zbx_faq_search_miss', fn() => $this->migrationV5SearchMiss());
     }
 
     /**
@@ -371,6 +372,22 @@ WHERE r.type IN (1, 2, 3)
       SELECT 1 FROM role_rule rr2
       WHERE rr2.roleid=r.roleid AND rr2.value_str='zbx.faq.admin.article.markreviewed' AND rr2.type=2
   )
+SQL,
+        ];
+    }
+
+    private function migrationV5SearchMiss(): array {
+        return [
+            <<<'SQL'
+CREATE TABLE IF NOT EXISTS zbx_faq_search_miss (
+    missid      BIGINT UNSIGNED NOT NULL,
+    query       VARCHAR(255)    NOT NULL,
+    userid      BIGINT UNSIGNED NOT NULL,
+    searched_at INT UNSIGNED    NOT NULL,
+    PRIMARY KEY (missid),
+    KEY idx_faq_search_miss_query (query),
+    KEY idx_faq_search_miss_date (searched_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 SQL,
         ];
     }

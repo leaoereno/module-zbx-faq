@@ -78,6 +78,9 @@ class FaqArticles extends CController {
                 $likeWhere = $baseWhere . " AND (a.title LIKE {$like} OR a.content LIKE {$like})";
                 [$total, $rows] = $this->queryPublishedArticles($likeWhere, $limit, $offset);
             }
+            if ($total === 0) {
+                $this->logSearchMiss($search);
+            }
         } else {
             [$total, $rows] = $this->queryPublishedArticles($baseWhere, $limit, $offset);
         }
@@ -136,5 +139,23 @@ class FaqArticles extends CController {
         }
 
         return [$total, $rows];
+    }
+
+    /**
+     * Best-effort — nunca derruba a página de busca se falhar (ex. tabela ainda não
+     * migrada num deploy antigo). Alimenta Administração → Buscas (termos sem resultado).
+     */
+    private function logSearchMiss(string $search): void {
+        try {
+            $missId = $this->nextId('zbx_faq_search_miss', 'missid');
+            DBexecute(
+                'INSERT INTO zbx_faq_search_miss (missid, query, userid, searched_at) VALUES (' .
+                $missId . ',' . zbx_dbstr(mb_substr($search, 0, 255)) . ',' .
+                $this->getCurrentUserId() . ',' . time() . ')'
+            );
+        }
+        catch (\Throwable $e) {
+            // best-effort, ver docblock
+        }
     }
 }

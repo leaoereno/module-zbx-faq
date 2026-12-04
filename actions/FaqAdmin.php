@@ -18,7 +18,7 @@ class FaqAdmin extends CController {
 
     protected function checkInput(): bool {
         return $this->validateInput([
-            'tab'  => 'in categories,articles,tags,notifications,runbooks',
+            'tab'  => 'in categories,articles,tags,notifications,runbooks,searches',
             'page' => 'ge 1',
         ]);
     }
@@ -121,6 +121,15 @@ class FaqAdmin extends CController {
         $exportIndex = FaqAdminExport::OUTPUT_DIR . '/index.html';
         $lastExportAt = is_file($exportIndex) ? filemtime($exportIndex) : null;
 
+        // Buscas sem resultado: termos mais procurados que ninguém documentou ainda.
+        $searchMissesRes = DBselect(
+            'SELECT query, COUNT(*) AS miss_count, MAX(searched_at) AS last_seen' .
+            ' FROM zbx_faq_search_miss GROUP BY query ORDER BY miss_count DESC, last_seen DESC',
+            50
+        );
+        $searchMisses = [];
+        while ($sm = DBfetch($searchMissesRes)) { $searchMisses[] = $sm; }
+
         $response = new CControllerResponseData([
             'tab'                 => $tab,
             'categories'          => $categories,
@@ -135,6 +144,7 @@ class FaqAdmin extends CController {
             'runbook_links'       => $runbookLinks,
             'published_articles'  => $publishedArticles,
             'last_export_at'      => $lastExportAt,
+            'search_misses'       => $searchMisses,
             'is_sa'               => $isSA,
             'csrf'                => [
                 'category_save'   => $this->csrfToken('zbx.faq.admin.category.save'),
