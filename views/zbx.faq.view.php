@@ -85,8 +85,8 @@ function fmtBytes(int $b): string {
             <div class="faq-art-tags">
                 <span class="faq-tags-label">Tags:</span>
                 <?php foreach ($tags as $tag): ?>
-                <a href="?action=zbx.faq.articles&tag=<?= urlencode($tag['name']) ?>" class="faq-tag">
-                    <?= htmlspecialchars($tag['name']) ?>
+                <a href="?action=zbx.faq.articles&tag=<?= urlencode($tag) ?>" class="faq-tag">
+                    <?= htmlspecialchars($tag) ?>
                 </a>
                 <?php endforeach; ?>
             </div>

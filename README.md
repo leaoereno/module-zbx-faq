@@ -337,6 +337,18 @@ Use `MAX(id)+1` para tabelas `zbx_faq_*`. Nunca use `\DB::reserveIds()` para tab
   `widget/README.md`. Não testado contra Zabbix/MariaDB ao vivo; validar no lab antes de
   produção, inclusive se o F5 bloqueia o `.js` estático desse caminho específico.
 
+### v2.12.4 (2026-12-04)
+
+**Fix crítico de produção:** `zbx.faq.view.php` (visualização pública do artigo) jogava
+HTTP 500 — página inteira sem o menu/layout do Zabbix, só o corpo do artigo — em qualquer
+artigo publicado que tivesse pelo menos uma tag. Causa: `getArticleTags()`
+(`FaqPermission.php`) sempre devolveu array simples de strings (como é usado em
+`review.php`, `articles.php`, `write.edit.php`), mas o loop de tags em `zbx.faq.view.php`
+acessava `$tag['name']` como se cada item fosse um array associativo — acesso de offset
+inválido numa string, fatal nesse ambiente. Corrigido para usar `$tag` diretamente, igual
+ao resto do código. Reproduzido e confirmado ao vivo (HTTP 500 na requisição principal,
+nada após "Tags:" no corpo da resposta) antes da correção.
+
 ### v2.12.3 (2026-12-04)
 
 **Ajustes de UI (listas de artigos):**
